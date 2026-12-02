@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 SAFE_CHAT = "id,customer_name,customer_email,status,preview,unread,updated_at,created_at,agent_id,ticket_id,branch"
-SAFE_AUTO = "id, name, enabled, action, action_value"
+SAFE_AUTO = "id, name, enabled"
 
 def scrub(path: Path) -> None:
     if not path.exists():
