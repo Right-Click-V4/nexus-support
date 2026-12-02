@@ -116,6 +116,7 @@ jobs:
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/schema_safe_customers.py
           run_py scripts/patch_schema_safe_selects_v1.py
+          run_py scripts/force_schema_safe_cols.py
           run_py scripts/patch_avatar_sync_v1.py
           run_py scripts/patch_status_sidebar_v1.py
           run_py scripts/patch_custom_status_label_v1.py
