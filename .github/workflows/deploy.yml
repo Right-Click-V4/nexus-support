@@ -115,6 +115,7 @@ jobs:
           run_py scripts/patch_fix_approval_login_v1.py
           run_py scripts/patch_signup_modal_v1.py
           run_py scripts/patch_build_safety_v1.py
+          run_py scripts/patch_chat_avatars_v1.py
 
           if ! grep -q "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
             GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
@@ -143,6 +144,7 @@ jobs:
           test -f src/lib/portalPresence.ts && grep -q "CUSTOMERS_ONLINE_V1\|portalOnlineCount\|PORTAL_PRESENCE" src/components/MetricBar.tsx src/SystemAppCore.tsx src/lib/portalPresence.ts 2>/dev/null && echo OK_CUSTOMERS_ONLINE
           grep -q "FIX_APPROVAL_LOGIN_V1" src/context/AuthContext.tsx && echo OK_APPROVAL_LOGIN
           grep -q "SIGNUP_MODAL_V1" src/components/LoginPage.tsx && echo OK_SIGNUP_MODAL
+          grep -q "CHAT_AVATAR_FETCH_V1\|resolveChatAgent" src/components/LiveChatPage.tsx && echo OK_CHAT_AVATARS
           grep -q "pendingCustomer\|NO_AGENT_FLASH\|ROUTE_BEFORE_SIGNIN" src/SystemAppCore.tsx src/components/LoginPage.tsx 2>/dev/null && echo OK_NO_AGENT_FLASH || true
 
       - name: Generate git changelog draft
