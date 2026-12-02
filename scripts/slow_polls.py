@@ -49,7 +49,7 @@ replacements = [
     ),
     (
         "supabase.from('automations').select('*')",
-        "supabase.from('automations').select('id,name,enabled,active,trigger,condition_field,condition_op,condition_value,action,action_value,description').limit(80)",
+        "supabase.from('automations').select('id, name, enabled').limit(80)",
     ),
     (
         "supabase.from('canned_responses').select('*')",
