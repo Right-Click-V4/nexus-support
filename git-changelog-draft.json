@@ -1,0 +1,253 @@
+{
+  "generated_at": "2026-12-02T06:01:17.158546+00:00",
+  "branch": "main",
+  "head": "fee9a93",
+  "suggested": {
+    "version": "2026.12.02",
+    "title": "Slow_polls automations select id,name,enabled only; run force_schema_\u2026",
+    "notes": "\u2022 Fixed: Slow_polls automations select id,name,enabled only; run force_schema_safe_cols last\n\u2022 Fixed: Automations select only id,name,enabled (stop 400 from phantom columns)\n\u2022 Maintenance: Restore wiped AuthContext + schema-safe selects (fix profiles/automations 400)\n\u2022 Fixed: Restore AuthContext blob (recover from accidental wipe) + wire schema-safe selects\n\u2022 Fixed: Restore AuthContext + schema-safe selects (stop profiles/automations 400s)\n\u2022 Fixed: Profiles select role only (drop missing is_admin \u2192 stop 400)\n\u2022 Fixed: Stop Supabase 400s on profiles.is_admin and automations phantom columns\n\u2022 Fixed: Build break from assist v9 (extra brace + assistRev TDZ)"
+  },
+  "history": [
+    {
+      "id": "draft-2026-12-02-fee9a93",
+      "version": "2026.12.02",
+      "title": "Slow_polls automations select id,name,enabled only; run force_schema_\u2026",
+      "notes": "\u2022 Fixed: Slow_polls automations select id,name,enabled only; run force_schema_safe_cols last\n\u2022 Fixed: Automations select only id,name,enabled (stop 400 from phantom columns)\n\u2022 Maintenance: Restore wiped AuthContext + schema-safe selects (fix profiles/automations 400)\n\u2022 Fixed: Restore AuthContext blob (recover from accidental wipe) + wire schema-safe selects\n\u2022 Fixed: Restore AuthContext + schema-safe selects (stop profiles/automations 400s)\n\u2022 Fixed: Profiles select role only (drop missing is_admin \u2192 stop 400)\n\u2022 Fixed: Stop Supabase 400s on profiles.is_admin and automations phantom columns\n\u2022 Fixed: Build break from assist v9 (extra brace + assistRev TDZ)",
+      "customer_lines": [
+        "Fixed: Slow_polls automations select id,name,enabled only; run force_schema_safe_cols last",
+        "Fixed: Automations select only id,name,enabled (stop 400 from phantom columns)",
+        "Maintenance: Restore wiped AuthContext + schema-safe selects (fix profiles/automations 400)",
+        "Fixed: Restore AuthContext blob (recover from accidental wipe) + wire schema-safe selects",
+        "Fixed: Restore AuthContext + schema-safe selects (stop profiles/automations 400s)",
+        "Fixed: Profiles select role only (drop missing is_admin \u2192 stop 400)",
+        "Fixed: Stop Supabase 400s on profiles.is_admin and automations phantom columns",
+        "Fixed: Build break from assist v9 (extra brace + assistRev TDZ)"
+      ],
+      "date": "2026-12-02",
+      "head": "fee9a93",
+      "commit_count": 45
+    },
+    {
+      "id": "draft-2026-11-15-b35475d",
+      "version": "2026.11.15",
+      "title": "Full overview presence patch (custom green, customers online, MetricBar)",
+      "notes": "\u2022 Maintenance: Run patch_overview_presence_v1 (customers online + status green)\n\u2022 New: Full overview presence patch (custom green, customers online, MetricBar)\n\u2022 New: Custom status green; customers online count; MetricBar presence sync\n\u2022 Maintenance: Run patch_livechat_inbox_polish_v1 after inbox\n\u2022 Fixed: Inbox shine, max 10, Back button; online agents require fresh heartbeat\n\u2022 Maintenance: Run patch_livechat_inbox_v1 (Ongoing/Ended inbox)\n\u2022 New: Customer Live Chat inbox (Ongoing / Ended per conversation)\n\u2022 Maintenance: Run patch_ticket_detail_modal_v1 (glass ticket popup)",
+      "customer_lines": [
+        "Maintenance: Run patch_overview_presence_v1 (customers online + status green)",
+        "New: Full overview presence patch (custom green, customers online, MetricBar)",
+        "New: Custom status green; customers online count; MetricBar presence sync",
+        "Maintenance: Run patch_livechat_inbox_polish_v1 after inbox",
+        "Fixed: Inbox shine, max 10, Back button; online agents require fresh heartbeat",
+        "Maintenance: Run patch_livechat_inbox_v1 (Ongoing/Ended inbox)",
+        "New: Customer Live Chat inbox (Ongoing / Ended per conversation)",
+        "Maintenance: Run patch_ticket_detail_modal_v1 (glass ticket popup)"
+      ],
+      "date": "2026-11-15",
+      "head": "b35475d",
+      "commit_count": 30
+    },
+    {
+      "id": "draft-2026-11-13-be95e78",
+      "version": "2026.11.13",
+      "title": "Patch_avatar_sync_v1 \u2014 persist avatars to customers/profiles for User\u2026",
+      "notes": "\u2022 Fixed: Sidebar agent name; Active Now status colors + custom text/emoji\n\u2022 Fixed: Full hotfix+schema+avatar_sync so Users/Live Chat load customer photos\n\u2022 Fixed: Restore patch_hotfix_v2 with avatar_url in CUSTOMER_COLS\n\u2022 Fixed: Force CUSTOMER_COLS avatar_url after hotfix; robust updateProfile DB write\n\u2022 New: Patch_avatar_sync_v1 \u2014 persist avatars to customers/profiles for Users + Live Chat",
+      "customer_lines": [
+        "Fixed: Sidebar agent name; Active Now status colors + custom text/emoji",
+        "Fixed: Full hotfix+schema+avatar_sync so Users/Live Chat load customer photos",
+        "Fixed: Restore patch_hotfix_v2 with avatar_url in CUSTOMER_COLS",
+        "Fixed: Force CUSTOMER_COLS avatar_url after hotfix; robust updateProfile DB write",
+        "New: Patch_avatar_sync_v1 \u2014 persist avatars to customers/profiles for Users + Live Chat"
+      ],
+      "date": "2026-11-13",
+      "head": "be95e78",
+      "commit_count": 5
+    }
+  ],
+  "commits": [
+    {
+      "subject": "ci: run force_schema_safe_cols after schema-safe selects (kill automations 400)",
+      "sha": "fee9a93",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T14:01:03+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: slow_polls automations select id,name,enabled only; run force_schema_safe_cols last",
+      "sha": "8372066",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T14:00:12+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: automations select only id,name,enabled (stop 400 from phantom columns)",
+      "sha": "9fe4d51",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T13:59:49+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: restore wiped AuthContext + schema-safe selects (fix profiles/automations 400)",
+      "sha": "fa1dbc2",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T13:44:56+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: restore AuthContext blob (recover from accidental wipe) + wire schema-safe selects",
+      "sha": "75d6eb1",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T13:44:06+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: restore AuthContext + schema-safe selects (stop profiles/automations 400s)",
+      "sha": "92ee921",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T13:43:25+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: profiles select role only (drop missing is_admin \u2192 stop 400)",
+      "sha": "b9012d4",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T13:42:43+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: stop Supabase 400s on profiles.is_admin and automations phantom columns",
+      "sha": "be99334",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T13:41:59+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: run assist unlock v9b after v9 to fix build (brace + TDZ)",
+      "sha": "adc3ec1",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T13:26:29+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: build break from assist v9 (extra brace + assistRev TDZ)",
+      "sha": "31092d3",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T13:25:52+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: assist unlock v9 \u2014 Accept unlocks reply, Assisting label, stable claimer",
+      "sha": "a8d17a4",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T13:20:58+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: assist Accept unlocks chat, Assisting label, accepted banner, stable claimer name",
+      "sha": "042cdee",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T13:20:26+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: assist approve unlocks reply + clears claimed-by banner",
+      "sha": "374d6d7",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T13:03:30+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: assist approve unlocks send + clears claimed-by banner (key + re-render)",
+      "sha": "cad3789",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T13:02:46+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: fix agent login crash \u2014 setPresenceStatus alias to updateAgentStatus",
+      "sha": "5cc12a7",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T12:06:01+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: setPresenceStatus is not a function \u2014 alias updateAgentStatus (agent login 404)",
+      "sha": "913d61c",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T12:05:23+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: ticket Claim in Tickets tab auto-claims linked Live Chat for same agent",
+      "sha": "80a473b",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:59:05+08:00",
+      "body": ""
+    },
+    {
+      "subject": "feat: claiming a ticket in Tickets tab also claims linked Live Chat for that agent",
+      "sha": "58edbc7",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:58:25+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: fix Customer Live Chat TDZ 404 + clear agent panel when chat ends",
+      "sha": "b85c695",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:43:54+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: Live Chat TDZ crash + clear panel when chat ends; hide end-request after decision",
+      "sha": "77b56a4",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:43:19+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: end-chat Confirm/Reject fix + agent avatar in customer Live Chat",
+      "sha": "fe53960",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:32:13+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: end-chat Confirm/Reject handlers; preserve ended status; agent avatars in customer chat",
+      "sha": "e7d5076",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:31:32+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: Live Chat Back to Inbox + customer end-request confirm/reject",
+      "sha": "f50e6e5",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:22:01+08:00",
+      "body": ""
+    },
+    {
+      "subject": "feat: Live Chat Back to Inbox + customer end-request with agent confirm/reject",
+      "sha": "2751092",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-02T11:21:11+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: run patch_chat_avatars_v3 emergency import guard",
+      "sha": "aa9e202",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-02T11:18:45+08:00",
+      "body": ""
+    }
+  ],
+  "customer_lines": [
+    "Fixed: Slow_polls automations select id,name,enabled only; run force_schema_safe_cols last",
+    "Fixed: Automations select only id,name,enabled (stop 400 from phantom columns)",
+    "Maintenance: Restore wiped AuthContext + schema-safe selects (fix profiles/automations 400)",
+    "Fixed: Restore AuthContext blob (recover from accidental wipe) + wire schema-safe selects",
+    "Fixed: Restore AuthContext + schema-safe selects (stop profiles/automations 400s)",
+    "Fixed: Profiles select role only (drop missing is_admin \u2192 stop 400)",
+    "Fixed: Stop Supabase 400s on profiles.is_admin and automations phantom columns",
+    "Fixed: Build break from assist v9 (extra brace + assistRev TDZ)"
+  ]
+}
