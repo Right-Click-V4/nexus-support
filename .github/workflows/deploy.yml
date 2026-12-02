@@ -39,6 +39,18 @@ jobs:
 
           python3 scripts/restore_core_blobs.py
 
+          # Recover AuthContext if wiped / stubbed
+          AC_SZ=$(wc -c < src/context/AuthContext.tsx 2>/dev/null || echo 0)
+          if [ "$AC_SZ" -lt 10000 ] || ! grep -q "export function useAuth" src/context/AuthContext.tsx 2>/dev/null; then
+            echo "Restoring AuthContext from be99334 (was $AC_SZ)"
+            git show be99334:src/context/AuthContext.tsx > src/context/AuthContext.tsx 2>/dev/null || true
+            AC2=$(wc -c < src/context/AuthContext.tsx 2>/dev/null || echo 0)
+            if [ "$AC2" -lt 10000 ]; then
+              curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/be99334/src/context/AuthContext.tsx" -o src/context/AuthContext.tsx
+            fi
+            echo "AuthContext after=$(wc -c < src/context/AuthContext.tsx)"
+          fi
+
           restore_if_stub() {
             local path="$1" min="$2" needle="$3" sha="$4"
             local sz
@@ -103,6 +115,7 @@ jobs:
           run_py scripts/patch_users_delete_branch.py
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/schema_safe_customers.py
+          run_py scripts/patch_schema_safe_selects_v1.py
           run_py scripts/patch_avatar_sync_v1.py
           run_py scripts/patch_status_sidebar_v1.py
           run_py scripts/patch_custom_status_label_v1.py
@@ -138,6 +151,7 @@ jobs:
           test $(wc -c < src/components/LiveChatPage.tsx) -gt 5000 && echo OK_LIVECHAT
           test $(wc -c < src/components/PortalLiveChatView.tsx) -gt 5000 && echo OK_PORTAL_LC
           test $(wc -c < src/components/PortalLiveChat.tsx) -gt 5000 && echo OK_PORTAL_LIVECHAT
+          test $(wc -c < src/context/AuthContext.tsx) -gt 10000 && echo OK_AUTH
           grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_TICKETS
           grep -q "export function usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM
           grep -q "avatar_url" src/context/TicketContext.tsx && echo OK_AVATAR_COLS
