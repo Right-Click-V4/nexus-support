@@ -117,7 +117,7 @@ jobs:
           run_py scripts/patch_build_safety_v1.py
           run_py scripts/patch_chat_avatars_v1.py
           run_py scripts/patch_chat_avatars_v2.py
-          run_py scripts/patch_chat_avatars_v3.py
+          run_py scripts/patch_livechat_end_request_v1.py
 
           if ! grep -q "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
             GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
@@ -138,6 +138,7 @@ jobs:
           grep -q "agentStatusMessage" src/components/Sidebar.tsx && echo OK_SIDEBAR_CUSTOM
           grep -q "TICKET_OPTIONAL_BRANCH_REQUIRED_V1\|This ticket is already" src/components/PortalLiveChat.tsx && echo OK_TICKET_OPTIONAL_MODAL
           grep -q "LIVECHAT_INBOX_V1\|Live Chat Inbox" src/components/PortalLiveChat.tsx && echo OK_LIVECHAT_INBOX
+          grep -q "LIVECHAT_END_REQUEST_V1\|Request end chat\|Back to Inbox" src/components/PortalLiveChat.tsx && echo OK_END_REQUEST
           grep -q "computeOnlineAgents\|LIVECHAT_INBOX_POLISH_V1" src/components/PortalLiveChat.tsx && echo OK_INBOX_POLISH
           grep -q "BRANCH_PERIOD_FILTER_V1\|Catbalogan" src/components/CustomersPage.tsx && echo OK_BRANCHES_STATS
           grep -q "AGENT_HOOKS_SAFE_V1" src/SystemAppCore.tsx && echo OK_AGENT_HOOKS
