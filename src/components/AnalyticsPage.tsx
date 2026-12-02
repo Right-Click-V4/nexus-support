@@ -16,7 +16,13 @@ import {
 import { useTickets } from '../context/TicketContext';
 import { Ticket, Layers, CheckCircle2, TrendingUp } from 'lucide-react';
 
-const PRIORITY_COLORS = ['#f97316', '#8b5cf6', '#93c5fd'];
+const PRIORITY_COLORS: Record<string, string> = {
+  critical: '#ef4444', // red
+  high: '#f97316',     // orange
+  medium: '#8b5cf6',   // violet
+  low: '#38bdf8',      // sky
+};
+const PRIORITY_FALLBACK = ['#f97316', '#8b5cf6', '#38bdf8', '#ef4444'];
 const CHANNEL_COLORS = ['#8b5cf6', '#0ea5e9', '#d946ef', '#f59e0b', '#64748b'];
 
 export default function AnalyticsPage() {
@@ -72,13 +78,13 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="h-full overflow-y-auto p-1 space-y-6">
       <div>
         <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Analytics</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Ticket volume, priority mix, and channels</p>
       </div>
 
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
@@ -100,16 +106,15 @@ export default function AnalyticsPage() {
         })}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-white/[0.04] rounded-2xl border border-violet-100/80 dark:border-white/10 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-1">
+          <div className="mb-4">
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">By status</h3>
-            <span className="text-[11px] text-slate-400">{live.length} tickets</span>
           </div>
-          <div className="h-64 mt-2">
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byStatus}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} />
                 <YAxis allowDecimals={false} tick={{ fill: '#94a3b8', fontSize: 11 }} />
                 <Tooltip />
@@ -120,15 +125,15 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="bg-white dark:bg-white/[0.04] rounded-2xl border border-violet-100/80 dark:border-white/10 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-1">
+          <div className="mb-4">
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">By priority</h3>
           </div>
-          <div className="h-64 mt-2">
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={byPriority} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3}>
-                  {byPriority.map((_, i) => (
-                    <Cell key={i} fill={PRIORITY_COLORS[i % PRIORITY_COLORS.length]} />
+                <Pie data={byPriority} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={48} outerRadius={80} paddingAngle={2}>
+                  {byPriority.map((entry, i) => (
+                    <Cell key={entry.name || i} fill={PRIORITY_COLORS[entry.name] || PRIORITY_FALLBACK[i % PRIORITY_FALLBACK.length]} />
                   ))}
                 </Pie>
                 <Tooltip />
@@ -141,13 +146,13 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="bg-white dark:bg-white/[0.04] rounded-2xl border border-violet-100/80 dark:border-white/10 shadow-sm p-5 lg:col-span-2">
-          <div className="flex items-center justify-between mb-1">
+          <div className="mb-4">
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">By channel</h3>
           </div>
-          <div className="h-64 mt-2">
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byChannel}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} />
                 <YAxis allowDecimals={false} tick={{ fill: '#94a3b8', fontSize: 11 }} />
                 <Tooltip />
