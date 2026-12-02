@@ -117,6 +117,7 @@ jobs:
           run_py scripts/patch_build_safety_v1.py
           run_py scripts/patch_chat_avatars_v1.py
           run_py scripts/patch_chat_avatars_v2.py
+          run_py scripts/patch_chat_avatars_v3.py
 
           if ! grep -q "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
             GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
