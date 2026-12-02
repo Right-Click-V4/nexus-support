@@ -92,6 +92,7 @@ jobs:
           run_py scripts/patch_assist_via_messages_v7.py
           run_py scripts/patch_assist_unlock_v8.py
           run_py scripts/patch_assist_unlock_v9.py
+          run_py scripts/patch_assist_unlock_v9b.py
           run_py scripts/patch_msg_agent_id.py
           run_py scripts/patch_avatar_cross_browser.py
           run_py scripts/patch_ticket_auto_assignee.py
@@ -149,7 +150,8 @@ jobs:
           grep -q "LIVECHAT_CLEAR_ENDED_V1" src/components/PortalLiveChat.tsx src/components/LiveChatPage.tsx && echo OK_CLEAR_ENDED
           grep -q "TICKET_CLAIM_SYNC_CHAT_V1" src/components/TicketsPage.tsx && echo OK_TICKET_CLAIM_SYNC
           grep -q "updateAgentStatus: setPresenceStatus\|FIX_PRESENCE_FN_V1" src/SystemAppCore.tsx && echo OK_PRESENCE_FN
-          grep -q "ASSIST_UNLOCK_V9\|Request Accepted\|meIn(assistantIds)" src/components/LiveChatPage.tsx && echo OK_ASSIST_UNLOCK
+          grep -q "ASSIST_UNLOCK_V9B\|ASSIST_UNLOCK_V9\|Request Accepted" src/components/LiveChatPage.tsx && echo OK_ASSIST_UNLOCK
+          python3 -c "import pathlib; s=pathlib.Path('src/components/LiveChatPage.tsx').read_text(); assert s.count('{')==s.count('}'), 'LiveChat braces'; print('OK_LC_BRACES')"
           grep -q "STABLE_AGENT_NAME_V9" src/components/PortalLiveChat.tsx && echo OK_STABLE_AGENT
           grep -q "computeOnlineAgents\|LIVECHAT_INBOX_POLISH_V1" src/components/PortalLiveChat.tsx && echo OK_INBOX_POLISH
           grep -q "BRANCH_PERIOD_FILTER_V1\|Catbalogan" src/components/CustomersPage.tsx && echo OK_BRANCHES_STATS
