@@ -120,6 +120,7 @@ jobs:
           run_py scripts/patch_livechat_end_request_v1.py
           run_py scripts/patch_livechat_end_fix_v2.py
           run_py scripts/patch_livechat_clear_ended_v1.py
+          run_py scripts/patch_ticket_claim_sync_chat_v1.py
 
           if ! grep -q "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
             GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
@@ -143,6 +144,7 @@ jobs:
           grep -q "LIVECHAT_END_REQUEST_V1\|Request end chat\|Back to Inbox" src/components/PortalLiveChat.tsx && echo OK_END_REQUEST
           grep -q "SEND_MSG_PRESERVE_ENDED_V2\|LIVECHAT_END_FIX_V2\|chatAgent" src/context/PlatformContext.tsx src/components/LiveChatPage.tsx src/components/PortalLiveChat.tsx 2>/dev/null && echo OK_END_FIX
           grep -q "LIVECHAT_CLEAR_ENDED_V1" src/components/PortalLiveChat.tsx src/components/LiveChatPage.tsx && echo OK_CLEAR_ENDED
+          grep -q "TICKET_CLAIM_SYNC_CHAT_V1" src/components/TicketsPage.tsx && echo OK_TICKET_CLAIM_SYNC
           grep -q "computeOnlineAgents\|LIVECHAT_INBOX_POLISH_V1" src/components/PortalLiveChat.tsx && echo OK_INBOX_POLISH
           grep -q "BRANCH_PERIOD_FILTER_V1\|Catbalogan" src/components/CustomersPage.tsx && echo OK_BRANCHES_STATS
           grep -q "AGENT_HOOKS_SAFE_V1" src/SystemAppCore.tsx && echo OK_AGENT_HOOKS
