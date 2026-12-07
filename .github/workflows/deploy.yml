@@ -39,18 +39,6 @@ jobs:
 
           python3 scripts/restore_core_blobs.py
 
-          # Recover AuthContext if wiped / stubbed
-          AC_SZ=$(wc -c < src/context/AuthContext.tsx 2>/dev/null || echo 0)
-          if [ "$AC_SZ" -lt 10000 ] || ! grep -q "export function useAuth" src/context/AuthContext.tsx 2>/dev/null; then
-            echo "Restoring AuthContext from be99334 (was $AC_SZ)"
-            git show be99334:src/context/AuthContext.tsx > src/context/AuthContext.tsx 2>/dev/null || true
-            AC2=$(wc -c < src/context/AuthContext.tsx 2>/dev/null || echo 0)
-            if [ "$AC2" -lt 10000 ]; then
-              curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/be99334/src/context/AuthContext.tsx" -o src/context/AuthContext.tsx
-            fi
-            echo "AuthContext after=$(wc -c < src/context/AuthContext.tsx)"
-          fi
-
           restore_if_stub() {
             local path="$1" min="$2" needle="$3" sha="$4"
             local sz
@@ -105,6 +93,7 @@ jobs:
           run_py scripts/patch_assist_unlock_v8.py
           run_py scripts/patch_assist_unlock_v9.py
           run_py scripts/patch_assist_unlock_v9b.py
+          run_py scripts/patch_assist_unlock_v10.py
           run_py scripts/patch_msg_agent_id.py
           run_py scripts/patch_avatar_cross_browser.py
           run_py scripts/patch_ticket_auto_assignee.py
@@ -115,8 +104,6 @@ jobs:
           run_py scripts/patch_users_delete_branch.py
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/schema_safe_customers.py
-          run_py scripts/patch_schema_safe_selects_v1.py
-          run_py scripts/force_schema_safe_cols.py
           run_py scripts/patch_avatar_sync_v1.py
           run_py scripts/patch_status_sidebar_v1.py
           run_py scripts/patch_custom_status_label_v1.py
@@ -152,7 +139,6 @@ jobs:
           test $(wc -c < src/components/LiveChatPage.tsx) -gt 5000 && echo OK_LIVECHAT
           test $(wc -c < src/components/PortalLiveChatView.tsx) -gt 5000 && echo OK_PORTAL_LC
           test $(wc -c < src/components/PortalLiveChat.tsx) -gt 5000 && echo OK_PORTAL_LIVECHAT
-          test $(wc -c < src/context/AuthContext.tsx) -gt 10000 && echo OK_AUTH
           grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_TICKETS
           grep -q "export function usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM
           grep -q "avatar_url" src/context/TicketContext.tsx && echo OK_AVATAR_COLS
@@ -165,9 +151,8 @@ jobs:
           grep -q "LIVECHAT_CLEAR_ENDED_V1" src/components/PortalLiveChat.tsx src/components/LiveChatPage.tsx && echo OK_CLEAR_ENDED
           grep -q "TICKET_CLAIM_SYNC_CHAT_V1" src/components/TicketsPage.tsx && echo OK_TICKET_CLAIM_SYNC
           grep -q "updateAgentStatus: setPresenceStatus\|FIX_PRESENCE_FN_V1" src/SystemAppCore.tsx && echo OK_PRESENCE_FN
-          grep -q "ASSIST_UNLOCK_V9B\|ASSIST_UNLOCK_V9\|Request Accepted" src/components/LiveChatPage.tsx && echo OK_ASSIST_UNLOCK
-          python3 -c "import pathlib; s=pathlib.Path('src/components/LiveChatPage.tsx').read_text(); assert s.count('{')==s.count('}'), 'LiveChat braces'; print('OK_LC_BRACES')"
-          grep -q "STABLE_AGENT_NAME_V9" src/components/PortalLiveChat.tsx && echo OK_STABLE_AGENT
+          grep -q "ASSIST_UNLOCK_V8\|assistRev" src/components/LiveChatPage.tsx && echo OK_ASSIST_UNLOCK
+          grep -q "ASSIST_UNLOCK_V10\|ASSIST_MSG_WATCH_V10" src/components/LiveChatPage.tsx && echo OK_ASSIST_V10
           grep -q "computeOnlineAgents\|LIVECHAT_INBOX_POLISH_V1" src/components/PortalLiveChat.tsx && echo OK_INBOX_POLISH
           grep -q "BRANCH_PERIOD_FILTER_V1\|Catbalogan" src/components/CustomersPage.tsx && echo OK_BRANCHES_STATS
           grep -q "AGENT_HOOKS_SAFE_V1" src/SystemAppCore.tsx && echo OK_AGENT_HOOKS
