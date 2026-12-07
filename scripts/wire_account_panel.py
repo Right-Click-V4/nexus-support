@@ -136,6 +136,7 @@ if 'const [sidebarAvatar' not in cp and 'avatarUrlMeta' in cp:
         print('sidebar inject marker not found')
 
 acc_pat = re.compile(r"\{view === 'account' && \([\s\S]*?\n            \)\}", re.M)
+# Use wrappers so optional Auth methods still satisfy required panel props
 acc_new = """{view === 'account' && (
               <AccountProfilePanel
                 legalName={legalName}
@@ -148,21 +149,42 @@ acc_new = """{view === 'account' && (
                 branch={branchMeta}
                 requiresAuth={requiresAuth}
                 onSignOut={() => void signOut()}
-                updateProfile={updateProfile}
-                updatePassword={updatePassword}
-                updateEmail={updateEmail}
+                updateProfile={async (data) => {
+                  if (!updateProfile) throw new Error('Profile update unavailable');
+                  await updateProfile(data);
+                }}
+                updatePassword={async (pw) => {
+                  if (!updatePassword) throw new Error('Password update unavailable');
+                  await updatePassword(pw);
+                }}
+                updateEmail={updateEmail
+                  ? async (email) => { await updateEmail(email); }
+                  : undefined}
               />
             )}"""
 m = acc_pat.search(cp)
 if m:
     cp = cp[: m.start()] + acc_new + cp[m.end() :]
     print('account panel ok')
-elif "AccountProfilePanel" in cp and "updateEmail={updateEmail}" not in cp:
-    cp = cp.replace(
-        '                updatePassword={updatePassword}\n              />',
-        '                updatePassword={updatePassword}\n                updateEmail={updateEmail}\n              />',
+elif "AccountProfilePanel" in cp and "updateEmail={updateEmail}" not in cp and 'if (!updateProfile)' not in cp:
+    # Already wired with direct props — upgrade to safe wrappers
+    cp = re.sub(
+        r'updateProfile=\{updateProfile\}\s*\n\s*updatePassword=\{updatePassword\}\s*\n\s*updateEmail=\{updateEmail\}',
+        """updateProfile={async (data) => {
+                  if (!updateProfile) throw new Error('Profile update unavailable');
+                  await updateProfile(data);
+                }}
+                updatePassword={async (pw) => {
+                  if (!updatePassword) throw new Error('Password update unavailable');
+                  await updatePassword(pw);
+                }}
+                updateEmail={updateEmail
+                  ? async (email) => { await updateEmail(email); }
+                  : undefined}""",
+        cp,
+        count=1,
     )
-    print('added updateEmail prop')
+    print('upgraded to safe wrappers')
 
 # Ensure branch prop if panel already wired without it
 if 'AccountProfilePanel' in cp and 'branch={branchMeta}' not in cp and 'nickname={nicknameMeta}' in cp:
