@@ -1,7 +1,7 @@
 /* auth-profile-update-v1 */
 /* login-speed-auth-v1 */
 /* supabase-paused-hint-v1 */
-/* ROLE_RESOLVE_V3_AGENT_TAB */
+/* ROLE_RESOLVE_V4_DB_FIRST */
 /* SYNC_CUSTOMER_BRANCH_V2 */
 /* signup-approve-branch-v1 */
 import {
@@ -40,50 +40,90 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function roleFromMeta(user: User | null): AccountRole {
+function roleFromMeta(user: User | null): AccountRole | null {
   const meta = (user?.user_metadata || {}) as Record<string, unknown>;
   const r = String(meta.role || meta.account_role || '').toLowerCase();
   if (r === 'admin' || r === 'agent' || r === 'customer') return r as AccountRole;
-  return 'customer';
+  return null;
 }
 
+/**
+ * Resolve role from database first (agents table wins over customers),
+ * then user_metadata, then expectedRole only as a last soft hint.
+ * Never force "agent" just because the login tab said so if the user
+ * is only in the customers table (and vice versa).
+ */
 async function resolveAccountRole(user: User, expected?: 'agent' | 'customer'): Promise<AccountRole> {
   const metaRole = roleFromMeta(user);
   const email = (user.email || '').toLowerCase();
+  let agentHit: AccountRole | null = null;
+  let customerHit = false;
+
+  // 1) Always probe agents table by email then id
   try {
-    if (expected === 'agent' || metaRole === 'agent' || metaRole === 'admin') {
-      const { data } = await supabase
+    const { data } = await supabase
+      .from('agents')
+      .select('id, role, status')
+      .ilike('email', email)
+      .limit(1)
+      .maybeSingle();
+    if (data) {
+      const r = String((data as { role?: string }).role || 'agent').toLowerCase();
+      agentHit = r === 'admin' ? 'admin' : 'agent';
+    } else {
+      const { data: byId } = await supabase
         .from('agents')
-        .select('id, role, status')
-        .ilike('email', email)
-        .limit(1)
+        .select('id, role')
+        .eq('id', user.id)
         .maybeSingle();
-      if (data) {
-        const r = String((data as { role?: string }).role || 'agent').toLowerCase();
-        return r === 'admin' ? 'admin' : 'agent';
-      }
-      /* agents table may not exist */
-      try {
-        const { data: byId } = await supabase
-          .from('agents')
-          .select('id, role')
-          .eq('id', user.id)
-          .maybeSingle();
-        if (byId) {
-          const r = String((byId as { role?: string }).role || 'agent').toLowerCase();
-          return r === 'admin' ? 'admin' : 'agent';
-        }
-      } catch {
-        /* ignore */
+      if (byId) {
+        const r = String((byId as { role?: string }).role || 'agent').toLowerCase();
+        agentHit = r === 'admin' ? 'admin' : 'agent';
       }
     }
   } catch {
-    /* agents optional */
+    /* agents table optional / RLS */
   }
-  // Tab-aware: do not let a stale profiles.role=customer block agent/admin login
-  if (expected === 'agent') return metaRole === 'admin' ? 'admin' : 'agent';
+
+  // 2) Probe customers table
+  try {
+    const { data: cust } = await supabase
+      .from('customers')
+      .select('id')
+      .ilike('email', email)
+      .limit(1)
+      .maybeSingle();
+    if (cust) {
+      customerHit = true;
+    } else {
+      const { data: byId } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (byId) customerHit = true;
+    }
+  } catch {
+    /* customers optional */
+  }
+
+  // 3) Decision: DB agent wins; pure customer stays customer; mixed prefers agent only if meta says so
+  if (agentHit && !customerHit) return agentHit;
+  if (customerHit && !agentHit) return 'customer';
+  if (agentHit && customerHit) {
+    // Dual rows (data issue) — prefer explicit meta, else agent for staff safety
+    if (metaRole === 'customer') return 'customer';
+    return agentHit;
+  }
+
+  // 4) No table rows — use metadata
+  if (metaRole) return metaRole;
+
+  // 5) Last resort: expectedRole from the login tab (only when DB + meta empty)
+  if (expected === 'agent') return 'agent';
   if (expected === 'customer') return 'customer';
-  return metaRole;
+
+  return 'customer';
 }
 
 async function assertApproved(user: User, role: AccountRole): Promise<void> {
@@ -207,6 +247,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) throw error;
       if (!data.user) throw new Error('Sign in failed');
       const role = await resolveAccountRole(data.user, expectedRole);
+
+      // Guard: reject using the wrong portal when DB clearly says otherwise
+      if (expectedRole === 'agent' && role === 'customer') {
+        await supabase.auth.signOut();
+        throw new Error('This account is a customer account. Please use the Customer Portal to sign in.');
+      }
+      if (expectedRole === 'customer' && (role === 'agent' || role === 'admin')) {
+        await supabase.auth.signOut();
+        throw new Error('This account is a staff account. Please use the Agent Workspace to sign in.');
+      }
+
       await assertApproved(data.user, role);
       setAccountRole(role);
       setSession(data.session);

@@ -1,5 +1,6 @@
 /* SystemAppCore - presence + safe login entry */
 /* postlogin-agent-v1 */
+/* role-route-guard-v1 */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -34,6 +35,27 @@ import { startPortalPresence, stopPortalPresence } from './lib/portalPresence';
 
 export type AppMode = 'agent' | 'portal' | 'notfound';
 
+function agentHomeUrl(): string {
+  try {
+    const origin = window.location.origin;
+    const path = (window.location.pathname || '/').replace(/\/portal.*$/i, '').replace(/\/?$/, '') || '';
+    return origin + (path || '/') + (path.endsWith('/') ? '' : path ? '' : '');
+  } catch {
+    return '/';
+  }
+}
+
+function portalHomeUrl(): string {
+  try {
+    const origin = window.location.origin;
+    const path = (window.location.pathname || '/').replace(/\/portal.*$/i, '').replace(/\/?$/, '');
+    const base = path || '';
+    return origin + base + '/portal';
+  } catch {
+    return '/portal';
+  }
+}
+
 function readMode(): AppMode {
   try {
     const p = window.location.pathname || '';
@@ -44,6 +66,10 @@ function readMode(): AppMode {
     /* ignore */
   }
   return 'agent';
+}
+
+export function getModeFromHash(): AppMode {
+  return readMode();
 }
 
 function AgentShell() {
@@ -165,7 +191,7 @@ function AgentShell() {
   );
 }
 
-function PortalShell() {
+export function PortalShell() {
   useEffect(() => {
     try {
       startPortalPresence();
@@ -196,6 +222,19 @@ function AgentOrLogin() {
     setShowLoader(true);
   }, [user, loading, accountRole]);
 
+  // Customer on agent URL -> hard redirect to portal
+  useEffect(() => {
+    if (loading || !user) return;
+    if (accountRole !== 'customer') return;
+    try {
+      if (!window.location.pathname.toLowerCase().includes('portal')) {
+        window.location.replace(portalHomeUrl());
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [user, loading, accountRole]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
@@ -207,14 +246,11 @@ function AgentOrLogin() {
   if (!user) return <LoginPage />;
 
   if (accountRole === 'customer') {
-    try {
-      if (!window.location.pathname.includes('portal')) {
-        window.location.replace(window.location.pathname.replace(/\/?$/, '') + '/portal');
-      }
-    } catch {
-      /* ignore */
-    }
-    return <PortalShell />;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
+        Opening customer portal…
+      </div>
+    );
   }
 
   if (showLoader) {
@@ -222,6 +258,46 @@ function AgentOrLogin() {
   }
 
   return <AgentShell />;
+}
+
+function PortalOrLogin() {
+  const { user, loading, accountRole } = useAuth();
+
+  // Agent/admin on portal URL -> hard redirect to agent workspace
+  useEffect(() => {
+    if (loading || !user) return;
+    if (accountRole === 'customer') return;
+    try {
+      if (window.location.pathname.toLowerCase().includes('portal')) {
+        window.location.replace(agentHomeUrl());
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [user, loading, accountRole]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
+        Loading…
+      </div>
+    );
+  }
+
+  if (!user) {
+    // Prefer customer-oriented login when on portal path
+    return <LoginPage />;
+  }
+
+  if (accountRole === 'agent' || accountRole === 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
+        Opening agent workspace…
+      </div>
+    );
+  }
+
+  return <PortalShell />;
 }
 
 export function Root() {
@@ -295,7 +371,7 @@ export function Root() {
               <MaintenanceScreen onAdminSignIn={goLogin} />
             )
           ) : (
-            <PortalShell />
+            <PortalOrLogin />
           )
         ) : mode === 'notfound' ? (
           <NotFoundScreen onGoHome={goLogin} onAdminSignIn={goLogin} />
@@ -306,6 +382,12 @@ export function Root() {
     </TicketProvider>
   );
 }
+
+export function AgentShellExport() {
+  return <AgentShell />;
+}
+
+export { AgentShell };
 
 export default function SystemAppCore() {
   return <Root />;
