@@ -35,48 +35,53 @@ elif "M4 4 L20 20 M20 4 L4 20" in s:
 else:
     print("WARN BrandMark pattern miss")
 
-# --- Unify nav icon colors (active = white, idle = soft violet) ---
-# Replace the big inline color map on <Icon ... className=...>
-old_icon_cls = re.compile(
-    r"<Icon size=\{18\} className=\{\`shrink-0 \$\{\{[\s\S]*?\}\}\[item\.id\] \|\| \"text-zinc-500\"\}\`\} />"
+# --- Unify nav icon colors ---
+# Source shape (restored CP):
+#   <Icon size={18} className={`shrink-0 ${
+#     ({ home: "text-violet-700 dark:text-violet-300", ... })[item.id] || "text-zinc-500"
+#   }`} />
+
+unified = '<Icon size={18} className={`shrink-0 ${active ? "text-white" : "text-violet-300/80"}`} />'
+
+# Multiline template with object map
+pat_map = re.compile(
+    r"<Icon\s+size=\{18\}\s+className=\{\`shrink-0 \$\{\s*\(\{[\s\S]*?\}\)\[item\.id\][\s\S]*?\`\}\s*/>",
+    re.M,
 )
-new_icon = (
-    '<Icon size={18} className={`shrink-0 ${active ? "text-white" : "text-violet-300/80"}`} />'
-)
-if old_icon_cls.search(s):
-    s = old_icon_cls.sub(new_icon, s, count=1)
-    print("nav icon colors unified (regex map)")
+if pat_map.search(s):
+    s = pat_map.sub(unified, s, count=1)
+    print("nav icon colors unified (object map)")
 elif 'active ? "text-white" : "text-violet-300/80"' in s:
     print("nav icons already unified")
 else:
-    # Softer fallback: strip per-id color object if present in a simpler form
-    soft = re.compile(
-        r"className=\{\`shrink-0 \$\{\(\{[^}]+\}\)\[item\.id\][^`]*\`\}"
+    # Fallback: any Icon size={18} inside navItems.map that still has amber/sky rainbow classes
+    m = re.search(
+        r"navItems\.map\([\s\S]{0,2500}?<Icon\s+size=\{18\}\s+className=\{([^}]+|\`[\s\S]*?\`)\}\s*/>",
+        s,
     )
-    if soft.search(s):
-        s = soft.sub(
-            'className={`shrink-0 ${active ? "text-white" : "text-violet-300/80"}`}',
-            s,
+    if m and ("text-amber" in m.group(0) or "text-sky" in m.group(0) or "text-fuchsia" in m.group(0)):
+        # Replace only the Icon tag within the match
+        block = m.group(0)
+        block2 = re.sub(
+            r"<Icon\s+size=\{18\}\s+className=\{[\s\S]*?\}\s*/>",
+            unified,
+            block,
             count=1,
         )
-        print("nav icon colors unified (soft)")
+        s = s[: m.start()] + block2 + s[m.end() :]
+        print("nav icon colors unified (navItems block)")
     else:
-        # Last resort: replace known rainbow class fragments inside Icon className
-        if "text-amber-600 dark:text-amber-400" in s and "navItems.map" in s:
-            # Find Icon line inside navItems.map block
-            m = re.search(
-                r"(navItems\.map\([\s\S]{0,800}?<Icon size=\{18\} className=\{)([^}]+)(\} />)",
-                s,
-            )
-            if m:
-                s = s[: m.start(2)] + '`shrink-0 ${active ? "text-white" : "text-violet-300/80"}`' + s[m.end(2) :]
-                print("nav icon colors unified (block)")
-            else:
-                print("WARN nav icon pattern miss")
+        # Nuclear: replace the color object literal used for nav icons
+        obj = re.compile(
+            r"\(\{\s*home:\s*\"text-violet-700[\s\S]*?account:\s*\"text-pink[^\"]*\"\s*\}\)\[item\.id\]\s*\|\|\s*\"text-zinc-500\"",
+        )
+        if obj.search(s):
+            s = obj.sub('active ? "text-white" : "text-violet-300/80"', s, count=1)
+            print("nav icon colors unified (object only)")
         else:
             print("WARN nav icon pattern miss")
 
-# VIEW_META icon colors — make them consistent violet (used in page headers)
+# VIEW_META header icon colors → consistent violet
 s2, n = re.subn(
     r"iconColor: 'text-[^']+'",
     "iconColor: 'text-violet-300'",
