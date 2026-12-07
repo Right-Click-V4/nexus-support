@@ -1,13 +1,28 @@
 #!/usr/bin/env python3
-"""Admin-only Announcements + Releases in agent sidebar. ADMIN_ONLY_ANNOUNCE_RELEASES_V1"""
+"""Restore Sidebar from known good commit + admin-only Announcements/Releases."""
 from pathlib import Path
+import urllib.request
 import re
 
-p = Path("src/components/Sidebar.tsx")
-t = p.read_text(encoding="utf-8")
-if "ADMIN_ONLY_ANNOUNCE_RELEASES_V1" in t and "isAdmin" in t:
-    print("sidebar already patched")
-    raise SystemExit(0)
+ROOT = Path(__file__).resolve().parents[1]
+out = ROOT / "src" / "components" / "Sidebar.tsx"
+
+def fetch(sha: str) -> str:
+    url = f"https://raw.githubusercontent.com/Right-Click-V4/nexus-support/{sha}/src/components/Sidebar.tsx"
+    return urllib.request.urlopen(url, timeout=45).read().decode("utf-8", errors="replace")
+
+t = None
+for sha in ("fee9a93dc6ae7a9a42f1ab55295b8f9db551c43f", "fee9a93", "9fe4d51"):
+    try:
+        cand = fetch(sha)
+        if len(cand) > 3000 and "manageItems" in cand:
+            t = cand
+            print("sidebar base from", sha, len(t))
+            break
+    except Exception as e:
+        print("fetch fail", sha, e)
+if not t:
+    raise SystemExit("could not fetch Sidebar base")
 
 old = """  const manageItems = [
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
@@ -41,16 +56,15 @@ new = """  const manageItems = [
   ];
 """
 if old in t:
-    p.write_text(t.replace(old, new))
-    print("sidebar patched exact")
+    t = t.replace(old, new)
 else:
-    t2 = re.sub(r"\{ id: 'announcements', label: 'Announcements', icon: Megaphone \},\s*", "", t, count=1)
-    t2 = re.sub(r"\{ id: 'releases', label: 'Releases', icon: Rocket \},\s*", "", t2, count=1)
-    if "ADMIN_ONLY_ANNOUNCE_RELEASES_V1" not in t2:
-        t2 = t2.replace(
+    t = re.sub(r"\{ id: 'announcements', label: 'Announcements', icon: Megaphone \},\s*", "", t, count=1)
+    t = re.sub(r"\{ id: 'releases', label: 'Releases', icon: Rocket \},\s*", "", t, count=1)
+    if "ADMIN_ONLY_ANNOUNCE_RELEASES_V1" not in t:
+        t = t.replace(
             "const manageItems = [",
             "const manageItems = [\n    // ADMIN_ONLY_ANNOUNCE_RELEASES_V1\n    ...(isAdmin ? [{ id: 'announcements', label: 'Announcements', icon: Megaphone }, { id: 'releases', label: 'Releases', icon: Rocket }] : []),",
             1,
         )
-    p.write_text(t2)
-    print("sidebar regex patched")
+out.write_text(t)
+print("wrote Sidebar", out.stat().st_size)
