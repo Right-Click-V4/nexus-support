@@ -1,4 +1,4 @@
-/* boot-timeout-v1 */
+/* realtime-maintenance-v2 */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { fetchMaintenance, readMaintenanceCache, saveMaintenance, writeMaintenanceCache } from '../lib/maintenance';
@@ -13,6 +13,20 @@ type MaintenanceValue = {
 
 const MaintenanceContext = createContext<MaintenanceValue | null>(null);
 const LOCAL_KEY = 'nexus-maintenance-on';
+const BC_NAME = 'nexus-maintenance-bc';
+
+function broadcast(on: boolean) {
+  try {
+    writeMaintenanceCache(on);
+    localStorage.setItem(LOCAL_KEY, on ? '1' : '0');
+    localStorage.setItem(LOCAL_KEY + '-tick', String(Date.now()));
+  } catch { /* ignore */ }
+  try {
+    const bc = new BroadcastChannel(BC_NAME);
+    bc.postMessage({ on, at: Date.now() });
+    bc.close();
+  } catch { /* ignore */ }
+}
 
 export function MaintenanceProvider({ children }: { children: ReactNode }) {
   const [enabled, setEnabledState] = useState(readMaintenanceCache);
@@ -31,7 +45,8 @@ export function MaintenanceProvider({ children }: { children: ReactNode }) {
 
     const readyTimer = window.setTimeout(() => {
       if (!cancelled) setReady(true);
-    }, 2500);
+    }, 2000);
+
     fetchMaintenance()
       .then(apply)
       .finally(() => {
@@ -40,16 +55,22 @@ export function MaintenanceProvider({ children }: { children: ReactNode }) {
       });
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key === LOCAL_KEY && e.newValue != null) {
-        apply(e.newValue === '1');
-      }
+      if (e.key === LOCAL_KEY && e.newValue != null) apply(e.newValue === '1');
     };
     window.addEventListener('storage', onStorage);
+
+    let bc: BroadcastChannel | null = null;
+    try {
+      bc = new BroadcastChannel(BC_NAME);
+      bc.onmessage = (ev) => {
+        if (ev?.data && typeof ev.data.on === 'boolean') apply(ev.data.on);
+      };
+    } catch { /* ignore */ }
 
     let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
     if (isSupabaseConfigured && supabase) {
       channel = supabase
-        .channel('nexus-maintenance')
+        .channel('nexus-maintenance-rt')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'forms' }, () => {
           void fetchMaintenance().then(apply);
         })
@@ -58,12 +79,13 @@ export function MaintenanceProvider({ children }: { children: ReactNode }) {
 
     const poll = window.setInterval(() => {
       void fetchMaintenance().then(apply);
-    }, 15_000);
+    }, 2500);
 
     return () => {
       cancelled = true;
       window.removeEventListener('storage', onStorage);
       window.clearInterval(poll);
+      try { bc?.close(); } catch { /* ignore */ }
       if (channel && supabase) void supabase.removeChannel(channel);
     };
   }, []);
@@ -72,12 +94,13 @@ export function MaintenanceProvider({ children }: { children: ReactNode }) {
     setSaving(true);
     setError(null);
     setEnabledState(on);
-    writeMaintenanceCache(on);
+    broadcast(on);
     try {
       await saveMaintenance(on);
+      broadcast(on);
     } catch (err) {
       setEnabledState(!on);
-      writeMaintenanceCache(!on);
+      broadcast(!on);
       setError(err instanceof Error ? err.message : 'Could not update maintenance mode');
     } finally {
       setSaving(false);
