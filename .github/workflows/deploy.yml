@@ -135,10 +135,14 @@ jobs:
           run_py scripts/patch_account_prop_type.py
           run_py scripts/wire_account_panel.py
 
+          # Portal brand (star-X) + unified nav colors
+          run_py scripts/patch_portal_brand_nav_v1.py
+
           grep -q "canSendFinal\|ASSIST_UNLOCK_V13\|requestAssist" src/components/LiveChatPage.tsx && echo OK_ASSIST_V13 || echo WARN_ASSIST
           test $(wc -c < src/components/LiveChatPage.tsx) -gt 20000 && echo OK_LIVECHAT_SIZE || echo WARN_LIVECHAT_SIZE
           grep -q "CUSTOMER_PORTAL_ROUTE_V2\|pendingCustomer\|nexus_post_login_role" src/SystemAppCore.tsx src/components/PostLoginLoader.tsx 2>/dev/null && echo OK_CUSTOMER_ROUTE || echo WARN_CUSTOMER_ROUTE
-          grep -q "AccountProfilePanel" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
+          grep -q "AccountProfilePanel\|Your profile" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
+          grep -q "M4 4 L20 20 M20 4 L4 20" src/components/CustomerPortal.tsx && echo OK_PORTAL_X_LOGO || echo WARN_PORTAL_X_LOGO
 
           python3 scripts/sanitize_build_sources.py
 
