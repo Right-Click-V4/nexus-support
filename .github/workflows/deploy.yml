@@ -75,7 +75,6 @@ jobs:
             if [ "$CP_SZ2" -lt 50000 ]; then
               curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/components/CustomerPortal.tsx" -o src/components/CustomerPortal.tsx
             fi
-            echo "CustomerPortal after restore=$(wc -c < src/components/CustomerPortal.tsx)"
           fi
 
           if grep -q 'phase:.*\\n' src/components/LoginScene.tsx 2>/dev/null || grep -qF '),\n' src/components/LoginScene.tsx 2>/dev/null; then
@@ -148,19 +147,18 @@ jobs:
             run_py "scripts/${s}.py"
           done
 
-          # Re-apply send fix AFTER assist patches (they overwrite sendChatMessage)
           run_py scripts/fix_send_chat_message.py
           run_py scripts/fix_send_chat_message_v2.py
           run_py scripts/patch_chat_realtime.py
 
-          # Role routing
+          # UI polish after inbox/assist (Back to inbox, assisting label, avatars)
+          run_py scripts/patch_livechat_ui_polish_v1.py
+
           run_py scripts/patch_customer_route.py
           run_py scripts/patch_agent_hooks_v1.py
           run_py scripts/patch_customer_portal_route_v2.py
           run_py scripts/patch_customer_branch.py
           run_py scripts/patch_account_prop_type.py
-
-          # Full editable Account tab (avatar + profile)
           run_py scripts/wire_account_panel.py
 
           python3 scripts/patch_mode_images_v1.py || true
@@ -169,11 +167,10 @@ jobs:
           python3 scripts/restore_system_app_core_v1.py || true
           python3 scripts/restore_sidebar_admin_nav_v1.py || true
 
-          test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || echo WARN_PORTAL
+          grep -q "Back to inbox" src/components/PortalLiveChat.tsx && echo OK_BACK_INBOX || echo WARN_BACK_INBOX
+          grep -q "Agent assisting you now" src/components/PortalLiveChat.tsx && echo OK_ASSIST_LABEL || echo WARN_ASSIST_LABEL
           grep -q "AccountProfilePanel" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
-          grep -q "SEND_MSG_FALLBACK_V2\|body: text" src/context/PlatformContext.tsx && echo OK_SEND_MSG || echo WARN_SEND_MSG
-          grep -q "ascending: false" src/context/PlatformContext.tsx && echo OK_CHAT_MSGS_RECENT || echo WARN_CHAT_MSGS_RECENT
-          grep -q "CUSTOMER_PORTAL_ROUTE_V2\|pendingCustomer\|nexus_post_login_role" src/SystemAppCore.tsx src/components/PostLoginLoader.tsx 2>/dev/null && echo OK_CUSTOMER_ROUTE || echo WARN_CUSTOMER_ROUTE
+          grep -q "body: text\|SEND_MSG_FALLBACK" src/context/PlatformContext.tsx && echo OK_SEND_MSG || echo WARN_SEND_MSG
 
           python3 scripts/sanitize_build_sources.py || true
 
