@@ -49,6 +49,7 @@ new_dn = """  const legalName =
     user?.email?.split('@')[0] ||
     'Customer';
   const nicknameMeta = (user?.user_metadata?.nickname as string | undefined)?.trim() || '';
+  const branchMeta = (user?.user_metadata?.branch as string | undefined)?.trim() || '';
   const displayName = nicknameMeta ? `${legalName} (${nicknameMeta})` : legalName;
   const initials = legalName.slice(0, 2).toUpperCase();
   const avatarUrlMeta =
@@ -84,6 +85,15 @@ else:
     })()""",
         )
         print('forced shared avatar key → per-email')
+
+# Ensure branchMeta exists even if displayName block was already partially patched
+if 'const nicknameMeta' in cp and 'branchMeta' not in cp:
+    cp = cp.replace(
+        "const nicknameMeta = (user?.user_metadata?.nickname as string | undefined)?.trim() || '';",
+        "const nicknameMeta = (user?.user_metadata?.nickname as string | undefined)?.trim() || '';\n  const branchMeta = (user?.user_metadata?.branch as string | undefined)?.trim() || '';",
+        1,
+    )
+    print('branchMeta injected')
 
 if 'const [sidebarAvatar' not in cp and 'avatarUrlMeta' in cp:
     inject = """
@@ -135,6 +145,7 @@ acc_new = """{view === 'account' && (
                 nickname={nicknameMeta}
                 phone={(user?.user_metadata?.phone as string | undefined) || ''}
                 jobTitle={(user?.user_metadata?.job_title as string | undefined) || ''}
+                branch={branchMeta}
                 requiresAuth={requiresAuth}
                 onSignOut={() => void signOut()}
                 updateProfile={updateProfile}
@@ -152,6 +163,15 @@ elif "AccountProfilePanel" in cp and "updateEmail={updateEmail}" not in cp:
         '                updatePassword={updatePassword}\n                updateEmail={updateEmail}\n              />',
     )
     print('added updateEmail prop')
+
+# Ensure branch prop if panel already wired without it
+if 'AccountProfilePanel' in cp and 'branch={branchMeta}' not in cp and 'nickname={nicknameMeta}' in cp:
+    cp = cp.replace(
+        'nickname={nicknameMeta}',
+        'nickname={nicknameMeta}\n                branch={branchMeta}',
+        1,
+    )
+    print('branch prop added to AccountProfilePanel')
 
 old_side = (
     '            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-400 to-violet-500 '
@@ -213,5 +233,5 @@ if len(cp) < 90000:
     raise SystemExit(1)
 
 p.write_text(cp)
-print('CP wired OK', len(cp), 'AccountProfilePanel' in cp, 'sidebarAvatar' in cp, 'updateEmail' in cp)
+print('CP wired OK', len(cp), 'AccountProfilePanel' in cp, 'sidebarAvatar' in cp, 'updateEmail' in cp, 'branchMeta' in cp)
 print('shared get remaining', cp.count("localStorage.getItem('nexus-portal-avatar')"))
