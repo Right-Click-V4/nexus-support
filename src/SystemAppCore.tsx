@@ -7,7 +7,6 @@ import TicketsPage from './components/TicketsPage';
 import LiveChatPage from './components/LiveChatPage';
 import CustomersPage from './components/CustomersPage';
 import KnowledgePage from './components/KnowledgePage';
-import ReportsPage from './components/ReportsPage';
 import SettingsPage from './components/SettingsPage';
 import AnalyticsPage from './components/AnalyticsPage';
 import TeamPage from './components/TeamPage';
@@ -28,7 +27,7 @@ import PostLoginLoader from './components/PostLoginLoader';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TicketProvider, useTickets } from './context/TicketContext';
 import { PlatformProvider, usePlatform } from './context/PlatformContext';
-import { useIsAdmin } from './hooks/useIsAdmin';
+import { useIsAdmin } from './components/useIsAdmin';
 import { startPortalPresence, stopPortalPresence } from './lib/portalPresence';
 
 export type AppMode = 'agent' | 'portal' | 'notfound';
@@ -87,6 +86,7 @@ function AgentShell({ children }: { children?: ReactNode }) {
       body = <TicketsPage />;
       break;
     case 'livechat':
+    case 'chat':
       body = <LiveChatPage />;
       break;
     case 'customers':
@@ -96,7 +96,7 @@ function AgentShell({ children }: { children?: ReactNode }) {
       body = <KnowledgePage />;
       break;
     case 'reports':
-      body = <ReportsPage />;
+      body = <AnalyticsPage />;
       break;
     case 'settings':
       body = <SettingsPage />;
@@ -183,7 +183,6 @@ function PortalShell() {
 }
 
 function AgentOrLogin() {
-  // AGENT_HOOKS_SAFE_V1
   const { user, loading, accountRole } = useAuth();
   const [showLoader, setShowLoader] = useState(false);
   const started = useRef(false);
@@ -207,7 +206,6 @@ function AgentOrLogin() {
   if (!user) return <LoginPage />;
 
   if (accountRole === 'customer') {
-    // route customer away from agent shell
     try {
       if (!window.location.pathname.includes('portal')) {
         window.location.replace(window.location.pathname.replace(/\/?$/, '') + '/portal');
@@ -219,12 +217,7 @@ function AgentOrLogin() {
   }
 
   if (showLoader) {
-    return (
-      <PostLoginLoader
-        onDone={() => setShowLoader(false)}
-        role="agent"
-      />
-    );
+    return <PostLoginLoader onDone={() => setShowLoader(false)} role="agent" />;
   }
 
   return <AgentShell />;
@@ -244,7 +237,6 @@ export function Root() {
     let cancelled = false;
     const load = async () => {
       try {
-        // optional remote flags — soft fail
         setMaintenanceReady(true);
         setSite404Ready(true);
       } catch {
@@ -270,7 +262,8 @@ export function Root() {
 
   const goLogin = () => {
     try {
-      window.location.href = window.location.origin + window.location.pathname.replace(/\/portal.*/, '');
+      window.location.href =
+        window.location.origin + window.location.pathname.replace(/\/portal.*/, '');
     } catch {
       /* ignore */
     }
@@ -278,7 +271,6 @@ export function Root() {
 
   const allowAdminLogin = adminUnlock || !!(user && isAdmin);
 
-  // GLOBAL_MAINT_404_GATE_V1 - block portal + public entry; admins can unlock login
   if (site404Ready && site404On && !(user && isAdmin) && !allowAdminLogin) {
     return <NotFoundScreen onGoHome={goLogin} onAdminSignIn={goLogin} />;
   }
