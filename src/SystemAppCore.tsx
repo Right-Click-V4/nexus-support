@@ -24,10 +24,12 @@ import CustomerPortal from './components/CustomerPortal';
 import MaintenanceScreen from './components/MaintenanceScreen';
 import NotFoundScreen from './components/NotFoundScreen';
 import PostLoginLoader from './components/PostLoginLoader';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { useAuth } from './context/AuthContext';
 import { TicketProvider, useTickets } from './context/TicketContext';
-import { PlatformProvider, usePlatform } from './context/PlatformContext';
+import { PlatformProvider } from './context/PlatformContext';
 import { useIsAdmin } from './components/useIsAdmin';
+import { useMaintenance } from './context/MaintenanceContext';
+import { useSite404 } from './context/Site404Context';
 import { startPortalPresence, stopPortalPresence } from './lib/portalPresence';
 
 export type AppMode = 'agent' | 'portal' | 'notfound';
@@ -35,16 +37,17 @@ export type AppMode = 'agent' | 'portal' | 'notfound';
 function readMode(): AppMode {
   try {
     const p = window.location.pathname || '';
-    if (p.includes('portal') || p.includes('customer')) return 'portal';
-    if (p.includes('404') || p.includes('not-found')) return 'notfound';
+    const h = (window.location.hash || '').replace(/^#\/?/, '').toLowerCase();
+    if (p.includes('portal') || p.includes('customer') || h === 'portal') return 'portal';
+    if (p.includes('404') || p.includes('not-found') || h === '404' || h === 'notfound') return 'notfound';
   } catch {
     /* ignore */
   }
   return 'agent';
 }
 
-function AgentShell({ children }: { children?: ReactNode }) {
-  const { user, signOut, accountRole } = useAuth();
+function AgentShell() {
+  const { user, signOut } = useAuth();
   const { currentAgent, touchPresence, setPresenceStatus } = useTickets() as any;
   const updateAgentStatus = setPresenceStatus;
   const [page, setPage] = useState('overview');
@@ -96,13 +99,11 @@ function AgentShell({ children }: { children?: ReactNode }) {
       body = <KnowledgePage />;
       break;
     case 'reports':
+    case 'analytics':
       body = <AnalyticsPage />;
       break;
     case 'settings':
       body = <SettingsPage />;
-      break;
-    case 'analytics':
-      body = <AnalyticsPage />;
       break;
     case 'team':
       body = <TeamPage />;
@@ -226,39 +227,24 @@ function AgentOrLogin() {
 export function Root() {
   const mode = readMode();
   const { user, loading } = useAuth();
-  const { isAdmin, adminReady } = useIsAdmin();
-  const [maintenanceOn, setMaintenanceOn] = useState(false);
-  const [maintenanceReady, setMaintenanceReady] = useState(false);
-  const [site404On, setSite404On] = useState(false);
-  const [site404Ready, setSite404Ready] = useState(false);
+  const { isAdmin } = useIsAdmin();
+  const { enabled: maintenanceOn, ready: maintenanceReady } = useMaintenance();
+  const { enabled: site404On, ready: site404Ready } = useSite404();
   const [adminUnlock, setAdminUnlock] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        setMaintenanceReady(true);
-        setSite404Ready(true);
-      } catch {
-        if (!cancelled) {
-          setMaintenanceReady(true);
-          setSite404Ready(true);
-        }
-      }
-    };
-    void load();
-    const t = setInterval(load, 15000);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-    };
-  }, []);
+    if (user && isAdmin) setAdminUnlock(true);
+  }, [user, isAdmin]);
 
   useEffect(() => {
-    if (user && isAdmin) {
-      setAdminUnlock(true);
+    try {
+      if (sessionStorage.getItem('nexus-admin-login-unlock') === '1') {
+        setAdminUnlock(true);
+      }
+    } catch {
+      /* ignore */
     }
-  }, [user, isAdmin]);
+  }, []);
 
   const goLogin = () => {
     try {
@@ -322,9 +308,5 @@ export function Root() {
 }
 
 export default function SystemAppCore() {
-  return (
-    <AuthProvider>
-      <Root />
-    </AuthProvider>
-  );
+  return <Root />;
 }
