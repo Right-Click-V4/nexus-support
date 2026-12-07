@@ -90,6 +90,44 @@ jobs:
             curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/3f61c3a3/src/components/LoginScene.tsx" -o src/components/LoginScene.tsx
           fi
 
+          # Live Chat claim + assist unlock chain (LiveChatPage starts as stub)
+          for s in \
+            patch_claim_chat \
+            patch_livechat_claim_ui_v2 \
+            patch_claim_owner_controls \
+            patch_assist_chat \
+            patch_assist_dedupe \
+            patch_assist_modal_v3 \
+            patch_livechat_nonowner_lock \
+            patch_assist_broadcast_v4 \
+            patch_assist_accept_sync_v5 \
+            patch_assist_approve_unlock_v6 \
+            patch_assist_via_messages_v7 \
+            patch_assist_unlock_v8 \
+            patch_assist_unlock_v9 \
+            patch_assist_unlock_v9b \
+            patch_assist_unlock_v10 \
+            patch_assist_unlock_v10b \
+            patch_assist_unlock_v10c \
+            patch_assist_unlock_v10d \
+            patch_assist_unlock_v11 \
+            patch_assist_send_guard_v12 \
+            patch_assist_unlock_v13 \
+            patch_chat_avatars_v2 \
+            patch_livechat_end_request_v1 \
+            patch_livechat_end_fix_v2 \
+            patch_livechat_clear_ended_v1 \
+            patch_livechat_inbox_v1 \
+            patch_livechat_inbox_polish_v1 \
+            patch_fix_presence_fn_v1 \
+            patch_ticket_claim_sync_chat_v1
+          do
+            run_py "scripts/${s}.py"
+          done
+
+          grep -q "canSendFinal\|ASSIST_UNLOCK_V13\|requestAssist" src/components/LiveChatPage.tsx && echo OK_ASSIST_V13 || echo WARN_ASSIST
+          test $(wc -c < src/components/LiveChatPage.tsx) -gt 20000 && echo OK_LIVECHAT_SIZE || echo WARN_LIVECHAT_SIZE
+
           python3 scripts/sanitize_build_sources.py
 
           test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE || true
