@@ -109,31 +109,17 @@ export async function saveBranding(partial: Partial<BrandingSettings>): Promise<
 }
 
 export function applyBrandingToDom(b: BrandingSettings) {
-  const root = document.documentElement;
-  const c500 = b.primaryColor || DEFAULT_BRANDING.primaryColor;
-  const c400 = c500;
-  const c600 = c500;
-  const c700 = c500;
-  const c800 = c500;
+  const c = b.primaryColor || DEFAULT_BRANDING.primaryColor;
   let style = document.getElementById('nexus-branding-vars') as HTMLStyleElement | null;
   if (!style) {
     style = document.createElement('style');
     style.id = 'nexus-branding-vars';
     document.head.appendChild(style);
   }
-  style.textContent = `
-    :root {
-      --brand-500: ${c500};
-      --brand-600: ${c600};
-    }
-    .bg-brand-400, .hover\\:bg-brand-400:hover { background-color: ${c400} !important; }
-    .bg-brand-500, .hover\\:bg-brand-500:hover { background-color: ${c500} !important; }
-    .bg-brand-600, .hover\\:bg-brand-600:hover, .hover\\:bg-brand-700:hover { background-color: ${c600} !important; }
-    .bg-brand-700 { background-color: ${c700} !important; }
-    .text-brand-500, .text-brand-600 { color: ${c600} !important; }
-    .border-brand-500, .border-brand-600 { border-color: ${c600} !important; }
-  `;
-  const fav = b.faviconUrl.trim();
+  style.textContent = `:root { --brand-500: ${c}; --brand-600: ${c}; }
+    .bg-brand-500,.bg-brand-600,.hover\\:bg-brand-600:hover { background-color: ${c} !important; }
+    .text-brand-500,.text-brand-600 { color: ${c} !important; }
+    .border-brand-500,.border-brand-600 { border-color: ${c} !important; }`;
   let link = document.querySelector<HTMLLinkElement>('link[data-nexus-favicon="1"]');
   if (!link) {
     link = document.createElement('link');
@@ -141,13 +127,8 @@ export function applyBrandingToDom(b: BrandingSettings) {
     link.setAttribute('data-nexus-favicon', '1');
     document.head.appendChild(link);
   }
-  if (fav) {
-    link.href = fav;
-  } else {
-    const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
-    link.href = `${base}favicon.svg`;
-  }
-  if (b.appName) {
-    document.title = b.appName;
-  }
+  const fav = b.faviconUrl.trim();
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
+  link.href = fav || `${base}favicon.svg`;
+  if (b.appName) document.title = b.appName;
 }
