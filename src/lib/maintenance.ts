@@ -21,7 +21,10 @@ export function writeMaintenanceCache(on: boolean) {
 
 function parseOn(data: { description?: string | null; active?: boolean | null } | null): boolean {
   if (!data) return false;
-  return data.active === true && String(data.description || '').toLowerCase() === 'on';
+  const d = String(data.description || '').toLowerCase().trim();
+  if (d === 'on' || d === 'true' || d === '1') return true;
+  if (d === 'off' || d === 'false' || d === '0') return false;
+  return data.active === true;
 }
 
 export async function fetchMaintenance(): Promise<boolean> {
