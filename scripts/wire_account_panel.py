@@ -1,72 +1,169 @@
 #!/usr/bin/env python3
-"""Upgrade Customer Portal Account tab to modern glass card (inline, no external panel import)."""
+"""Wire full AccountProfilePanel into Customer Portal Account tab (avatar, edit profile)."""
 from pathlib import Path
 import re
 
 p = Path('src/components/CustomerPortal.tsx')
-cp = p.read_text()
-
-if 'PortalLiveChat' not in cp or len(cp) < 50000:
-    print('SKIP wire: CustomerPortal missing or too small', len(cp))
+if not p.exists() or p.stat().st_size < 50000:
+    print('SKIP wire: CustomerPortal missing or too small')
     raise SystemExit(0)
 
-# Prefer rich inline Account UI so we never depend on AccountProfilePanel compile graph
-acc_pat = re.compile(r"\{view === 'account' && \([\s\S]*?\n            \)\}", re.M)
+cp = p.read_text()
+
+# Ensure AccountProfilePanel import
+if "import AccountProfilePanel" not in cp and "from './AccountProfilePanel'" not in cp:
+    # Prefer after PortalAuthGate / ThemeToggle imports
+    inserted = False
+    for anchor in [
+        "import ThemeToggle from './ThemeToggle';",
+        "import PortalSpaceLoungeBg from './PortalSpaceLoungeBg';",
+        "import PortalCommunityChat from './PortalCommunityChat';",
+    ]:
+        if anchor in cp:
+            cp = cp.replace(
+                anchor,
+                anchor + "\nimport AccountProfilePanel from './AccountProfilePanel';",
+                1,
+            )
+            inserted = True
+            break
+    if not inserted:
+        cp = "import AccountProfilePanel from './AccountProfilePanel';\n" + cp
+    print('import AccountProfilePanel')
+
+# Expand useAuth destructure to include profile updaters
+cp2, n = re.subn(
+    r"const \{([^}]*)\} = useAuth\(\);",
+    lambda m: (
+        m.group(0)
+        if 'updateProfile' in m.group(1)
+        else "const {"
+        + m.group(1).rstrip()
+        + (
+            ""
+            if m.group(1).strip().endswith(',')
+            else (", " if m.group(1).strip() else "")
+        )
+        + "updateProfile, updatePassword, updateEmail } = useAuth();"
+        if False
+        else None
+    ),
+    cp,
+    count=1,
+)
+# Do explicit replace for common patterns
+if 'updateProfile' not in cp:
+    for old in [
+        "const { user, accountRole, signOut, requiresAuth } = useAuth();",
+        "const { user, accountRole, signOut, requiresAuth, } = useAuth();",
+        "const { user, loading, signOut, accountRole, requiresAuth } = useAuth();",
+    ]:
+        if old in cp:
+            cp = cp.replace(
+                old,
+                "const { user, accountRole, signOut, requiresAuth, updateProfile, updatePassword, updateEmail } = useAuth();",
+                1,
+            )
+            print('useAuth expanded')
+            break
+    else:
+        m = re.search(r"const \{([^}]*)\} = useAuth\(\);", cp)
+        if m and 'updateProfile' not in m.group(1):
+            inner = m.group(1).rstrip().rstrip(',')
+            cp = cp[: m.start()] + f"const {{ {inner}, updateProfile, updatePassword, updateEmail }} = useAuth();" + cp[m.end() :]
+            print('useAuth expanded (regex)')
+else:
+    print('useAuth already has updateProfile')
+
+# Profile field helpers near displayName if missing
+if 'profileMeta' not in cp and 'user_metadata?.nickname' not in cp:
+    needle = "const initials = displayName.slice(0, 2).toUpperCase();"
+    inject = '''const initials = displayName.slice(0, 2).toUpperCase();
+  const profileMeta = (user?.user_metadata || {}) as Record<string, unknown>;
+  const profileNickname = String(profileMeta.nickname || profileMeta.user_name || '').trim();
+  const profilePhone = String(profileMeta.phone || profileMeta.contact || '').trim();
+  const profileJob = String(profileMeta.job_title || profileMeta.jobTitle || '').trim();
+  const profileBranch = String(profileMeta.branch || '').trim();
+  const profileAvatar = String(profileMeta.avatar_url || profileMeta.avatarUrl || '').trim();
+'''
+    if needle in cp:
+        cp = cp.replace(needle, inject, 1)
+        print('profileMeta injected')
+    else:
+        print('WARN initials needle miss')
+
+# Replace account view block with AccountProfilePanel
 acc_new = """{view === 'account' && (
-              <div className="w-full max-w-lg mx-auto">
-                <section className="portal-overview-glass rounded-2xl overflow-hidden">
-                  <div className="relative px-5 py-6 sm:px-7 sm:py-7">
-                    <div
-                      className="pointer-events-none absolute inset-0 opacity-60"
-                      style={{
-                        background:
-                          'radial-gradient(ellipse 80% 60% at 15% 20%, rgba(192,38,211,0.22), transparent 55%), radial-gradient(ellipse 70% 50% at 85% 80%, rgba(99,102,241,0.18), transparent 50%)',
-                      }}
-                    />
-                    <div className="relative flex flex-col sm:flex-row items-center gap-4">
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-fuchsia-500 via-violet-500 to-indigo-600 flex items-center justify-center text-white text-xl font-semibold shadow-xl shadow-violet-900/40 ring-2 ring-white/20 shrink-0">
-                        {initials}
-                      </div>
-                      <div className="text-center sm:text-left min-w-0 flex-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fuchsia-300/90">Your profile</p>
-                        <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-white truncate">{displayName}</h1>
-                        <p className="mt-1 text-sm text-zinc-400 truncate">{user?.email}</p>
-                        <p className="mt-2 text-[12px] text-zinc-500 leading-relaxed">
-                          Profile details and sign-in information for this customer account.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  {requiresAuth && (
-                    <div className="px-5 pb-5 sm:px-7">
-                      <button
-                        type="button"
-                        onClick={() => void signOut()}
-                        className="flex items-center justify-center gap-2 w-full py-2.5 text-sm font-medium text-zinc-200 border border-white/15 rounded-xl hover:bg-white/10 transition"
-                      >
-                        <LogOut size={16} /> Sign out
-                      </button>
-                    </div>
-                  )}
-                </section>
-              </div>
+              <AccountProfilePanel
+                legalName={displayName}
+                email={user?.email || ''}
+                initials={initials}
+                avatarUrl={profileAvatar}
+                nickname={profileNickname}
+                phone={profilePhone}
+                jobTitle={profileJob}
+                branch={profileBranch}
+                requiresAuth={!!requiresAuth}
+                onSignOut={() => void signOut()}
+                updateProfile={async (data) => {
+                  if (!updateProfile) throw new Error('Profile update unavailable');
+                  await updateProfile(data);
+                }}
+                updatePassword={async (pw) => {
+                  if (!updatePassword) throw new Error('Password update unavailable');
+                  await updatePassword(pw);
+                }}
+                updateEmail={updateEmail
+                  ? async (em) => {
+                      await updateEmail(em);
+                    }
+                  : undefined}
+              />
             )}"""
 
+acc_pat = re.compile(r"\{view === 'account' && \([\s\S]*?\n            \)\}", re.M)
 m = acc_pat.search(cp)
 if m:
-    # Skip if already our modern inline panel
-    if 'Your profile' in m.group(0) and 'portal-overview-glass' in m.group(0):
-        print('account already modern')
+    if 'AccountProfilePanel' in m.group(0) and 'Save profile' not in cp:
+        # already wired component but maybe broken
+        cp = cp[: m.start()] + acc_new + cp[m.end() :]
+        print('account block rewired to AccountProfilePanel')
+    elif 'AccountProfilePanel' in m.group(0):
+        print('account already uses AccountProfilePanel')
     else:
         cp = cp[: m.start()] + acc_new + cp[m.end() :]
-        print('account panel modernized (inline)')
+        print('account block -> AccountProfilePanel')
 else:
-    print('account block not found')
+    print('WARN account block not found')
+
+# Default export of AccountProfilePanel must exist
+app = Path('src/components/AccountProfilePanel.tsx')
+if app.exists():
+    ap = app.read_text()
+    if 'export default' not in ap:
+        # function AccountProfilePanel( — ensure default export
+        if re.search(r'^function AccountProfilePanel\b', ap, re.M):
+            ap = re.sub(
+                r'^function AccountProfilePanel\b',
+                'export default function AccountProfilePanel',
+                ap,
+                count=1,
+                flags=re.M,
+            )
+            app.write_text(ap)
+            print('AccountProfilePanel default export added')
+        elif 'export function AccountProfilePanel' in ap:
+            ap = ap.replace('export function AccountProfilePanel', 'export default function AccountProfilePanel', 1)
+            app.write_text(ap)
+            print('AccountProfilePanel switched to default export')
 
 for v in ("view === 'submit'", "view === 'help'", "view === 'mytickets'", 'PortalLiveChat', 'HELP_ARTICLES'):
     if v not in cp:
-        print('ABORT: missing', v, '— not writing')
+        print('ABORT: missing', v)
         raise SystemExit(1)
+if 'AccountProfilePanel' not in cp:
+    print('ABORT: AccountProfilePanel not wired')
+    raise SystemExit(1)
 if len(cp) < 90000:
     print('ABORT: file too small', len(cp))
     raise SystemExit(1)

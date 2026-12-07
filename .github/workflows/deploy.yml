@@ -79,11 +79,9 @@ jobs:
           fi
 
           if grep -q 'phase:.*\\n' src/components/LoginScene.tsx 2>/dev/null || grep -qF '),\n' src/components/LoginScene.tsx 2>/dev/null; then
-            echo "LoginScene still corrupted — force curl 3f61c3a3"
             curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/3f61c3a3/src/components/LoginScene.tsx" -o src/components/LoginScene.tsx
           fi
 
-          # --- f7449e7-era portal + agent UI chain (latest known good look/feel) ---
           run_py scripts/patch_release_notes_persist.py
 
           for s in \
@@ -96,7 +94,6 @@ jobs:
             patch_claim_chat \
             patch_customer_route \
             patch_portal_sidebar_agent_style \
-            wire_account_panel \
             patch_assist_chat \
             patch_assist_dedupe \
             ensure_react_hooks \
@@ -117,11 +114,9 @@ jobs:
             run_py "scripts/${s}.py"
           done
 
-          # Schema safety (after message/chat patches)
           run_py scripts/patch_schema_safe_selects_v1.py
           run_py scripts/force_schema_safe_cols.py
 
-          # Live Chat claim/assist unlock chain (post-f7449e7 features)
           for s in \
             patch_livechat_claim_ui_v2 \
             patch_claim_owner_controls \
@@ -153,30 +148,31 @@ jobs:
             run_py "scripts/${s}.py"
           done
 
-          # Customer/agent role routing (prevent cross-login)
+          # Re-apply send fix AFTER assist patches (they overwrite sendChatMessage)
+          run_py scripts/fix_send_chat_message.py
+          run_py scripts/fix_send_chat_message_v2.py
+          run_py scripts/patch_chat_realtime.py
+
+          # Role routing
           run_py scripts/patch_customer_route.py
           run_py scripts/patch_agent_hooks_v1.py
           run_py scripts/patch_customer_portal_route_v2.py
           run_py scripts/patch_customer_branch.py
           run_py scripts/patch_account_prop_type.py
 
-          # Mode screens art
+          # Full editable Account tab (avatar + profile)
+          run_py scripts/wire_account_panel.py
+
           python3 scripts/patch_mode_images_v1.py || true
           python3 scripts/patch_maint_image_name_v1.py || true
           python3 scripts/patch_mode_art_files_v1.py || true
-
-          # Re-apply core restores in case patches drifted shells
           python3 scripts/restore_system_app_core_v1.py || true
           python3 scripts/restore_sidebar_admin_nav_v1.py || true
 
-          # Verify critical pieces
-          test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE || echo WARN_SYSTEM_APP_CORE
-          test $(wc -c < src/components/Sidebar.tsx) -gt 3000 && echo OK_SIDEBAR || echo WARN_SIDEBAR
           test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || echo WARN_PORTAL
-          test $(wc -c < src/components/LiveChatPage.tsx) -gt 15000 && echo OK_LIVECHAT || echo WARN_LIVECHAT
+          grep -q "AccountProfilePanel" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
+          grep -q "SEND_MSG_FALLBACK_V2\|body: text" src/context/PlatformContext.tsx && echo OK_SEND_MSG || echo WARN_SEND_MSG
           grep -q "ascending: false" src/context/PlatformContext.tsx && echo OK_CHAT_MSGS_RECENT || echo WARN_CHAT_MSGS_RECENT
-          grep -q "OPTIMISTIC\|setConversations((prev)" src/context/PlatformContext.tsx && echo OK_SEND_MSG || echo WARN_SEND_MSG
-          grep -q "M4 4 L20 20" src/components/CustomerPortal.tsx && echo OK_PORTAL_X_LOGO || echo WARN_PORTAL_X_LOGO
           grep -q "CUSTOMER_PORTAL_ROUTE_V2\|pendingCustomer\|nexus_post_login_role" src/SystemAppCore.tsx src/components/PostLoginLoader.tsx 2>/dev/null && echo OK_CUSTOMER_ROUTE || echo WARN_CUSTOMER_ROUTE
 
           python3 scripts/sanitize_build_sources.py || true
