@@ -109,6 +109,15 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
 export function useBranding() {
   const ctx = useContext(BrandingContext);
-  if (!ctx) throw new Error('useBranding must be used within BrandingProvider');
+  if (!ctx) {
+    // Safe default — mode screens / error boundary may render outside provider
+    return {
+      branding: readBrandingCache(),
+      ready: false,
+      saving: false,
+      error: null,
+      updateBranding: async () => {},
+    };
+  }
   return ctx;
 }
