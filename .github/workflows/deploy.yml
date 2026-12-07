@@ -95,6 +95,8 @@ jobs:
           run_py scripts/patch_assist_unlock_v9b.py
           run_py scripts/patch_assist_unlock_v10.py
           run_py scripts/patch_assist_unlock_v10b.py
+          run_py scripts/patch_assist_unlock_v10c.py
+          run_py scripts/patch_assist_unlock_v10d.py
           run_py scripts/patch_msg_agent_id.py
           run_py scripts/patch_avatar_cross_browser.py
           run_py scripts/patch_ticket_auto_assignee.py
@@ -155,6 +157,7 @@ jobs:
           grep -q "ASSIST_UNLOCK_V8\|assistRev" src/components/LiveChatPage.tsx && echo OK_ASSIST_UNLOCK
           grep -q "ASSIST_UNLOCK_V10\|ASSIST_MSG_WATCH_V10" src/components/LiveChatPage.tsx && echo OK_ASSIST_V10
           grep -q "ASSIST_UNLOCK_V10B" src/components/LiveChatPage.tsx && echo OK_ASSIST_V10B
+          grep -q "ASSIST_SEND_GUARD_V1_FIXED\|ASSIST_UNLOCK_V10D" src/context/PlatformContext.tsx && echo OK_ASSIST_V10D
           grep -q "computeOnlineAgents\|LIVECHAT_INBOX_POLISH_V1" src/components/PortalLiveChat.tsx && echo OK_INBOX_POLISH
           grep -q "BRANCH_PERIOD_FILTER_V1\|Catbalogan" src/components/CustomersPage.tsx && echo OK_BRANCHES_STATS
           grep -q "AGENT_HOOKS_SAFE_V1" src/SystemAppCore.tsx && echo OK_AGENT_HOOKS
