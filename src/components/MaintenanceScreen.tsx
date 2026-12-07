@@ -1,7 +1,7 @@
 import { useBranding } from '../context/BrandingContext';
 import { DEFAULT_BRANDING } from '../lib/branding';
 
-const src = `${import.meta.env.BASE_URL}maintenance.jpg`;
+const src = `${import.meta.env.BASE_URL || '/'}realMaintenance.jpg`;
 
 export default function MaintenanceScreen({
   onAdminSignIn,
@@ -36,6 +36,13 @@ export default function MaintenanceScreen({
             src={src}
             alt={message}
             className="maint-art"
+            onError={(e) => {
+              const el = e.currentTarget;
+              if (!el.dataset.fallback) {
+                el.dataset.fallback = '1';
+                el.src = `${import.meta.env.BASE_URL || '/'}maintenance.jpg`;
+              }
+            }}
           />
         </div>
 
