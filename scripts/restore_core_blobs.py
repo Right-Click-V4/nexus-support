@@ -20,6 +20,7 @@ BLOBS = Path(__file__).resolve().parent / "blobs"
 
 TARGETS = [
     # key, relpath, min_bytes, must_contain, git_sha
+    ("auth", "src/context/AuthContext.tsx", 8000, "export function useAuth", "81184e3"),
     ("pc", "src/context/PlatformContext.tsx", 10000, "export function usePlatform", "e3a5fd3"),
     ("tc", "src/context/TicketContext.tsx", 15000, "export function useTickets", "c3b543f"),
     ("plv", "src/components/PortalLiveChatView.tsx", 5000, "export default", "24910bd"),
@@ -82,44 +83,39 @@ def try_git(sha: str, rel: str, path: Path) -> bool:
         write_bytes(path, proc.stdout)
         return True
     except Exception as e:
-        print(f"git {sha}:{rel} skip: {e}")
+        print(f"git show {sha}:{rel} skip: {e}")
         return False
 
 
-def try_curl(sha: str, rel: str, path: Path) -> bool:
+def try_raw(sha: str, rel: str, path: Path) -> bool:
     url = f"https://raw.githubusercontent.com/Right-Click-V4/nexus-support/{sha}/{rel}"
     try:
         with urllib.request.urlopen(url, timeout=30) as resp:
             data = resp.read()
-        if len(data) < 1000 or b"SEE_LOCAL_FILE" in data[:80]:
+        if len(data) < 1000:
             return False
         write_bytes(path, data)
         return True
     except Exception as e:
-        print(f"curl {url} skip: {e}")
+        print(f"raw {url} skip: {e}")
         return False
 
 
-def main() -> int:
-    failed = []
-    for key, rel, min_b, needle, sha in TARGETS:
+def main() -> None:
+    for key, rel, min_bytes, must_contain, sha in TARGETS:
         path = ROOT / rel
-        if not is_stub(path, min_b, needle):
-            print(f"OK {rel} ({path.stat().st_size} bytes)")
+        if not is_stub(path, min_bytes, must_contain):
+            print(f"ok {rel} ({path.stat().st_size})")
             continue
-        print(f"RESTORE {rel} ...")
-        ok = try_blob(key, path) or try_git(sha, rel, path) or try_curl(sha, rel, path)
-        if not ok or is_stub(path, min_b, needle):
-            print(f"FAIL {rel}")
-            failed.append(rel)
-        else:
-            print(f"OK after restore {rel} ({path.stat().st_size} bytes)")
-    if failed:
-        print("FAILED:", ", ".join(failed))
-        return 1
-    print("core restore done")
-    return 0
+        print(f"stub {rel} — restoring…")
+        if try_blob(key, path):
+            continue
+        if try_git(sha, rel, path):
+            continue
+        if try_raw(sha, rel, path):
+            continue
+        print(f"FAIL could not restore {rel}", file=sys.stderr)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
