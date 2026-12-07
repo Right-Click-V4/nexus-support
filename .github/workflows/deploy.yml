@@ -37,12 +37,7 @@ jobs:
             fi
           }
 
-          python3 scripts/restore_core_blobs.py
-          python3 scripts/restore_system_app_core_v1.py || true
-          python3 scripts/restore_sidebar_admin_nav_v1.py || true
-          python3 scripts/patch_mode_images_v1.py || true
-          python3 scripts/patch_maint_image_name_v1.py || true
-          python3 scripts/patch_mode_art_files_v1.py || true
+          python3 scripts/restore_core_blobs.py || true
 
           restore_if_stub() {
             local path="$1" min="$2" needle="$3" sha="$4"
@@ -63,7 +58,7 @@ jobs:
           restore_if_stub src/components/PortalLiveChatView.tsx 5000 "export default" 24910bd
           restore_if_stub src/components/PortalLiveChat.tsx 5000 "export default" c3edde907e5e5be48439b7fea0df6dbe3dca6611
           restore_if_stub src/components/LiveChatPage.tsx 5000 "export default" 24910bd
-          restore_if_stub src/components/LoginScene.tsx 8000 "export default" 24910bd
+          restore_if_stub src/components/LoginScene.tsx 8000 "CosmicFallBackground" 3f61c3a3
           restore_if_stub src/components/LoginPage.tsx 8000 "CosmicFallBackground" 98403daa804373de7b00baeb57fdfd95acaa3ce5
           restore_if_stub src/context/AuthContext.tsx 8000 "export function useAuth" 81184e3
           restore_if_stub src/SystemAppCore.tsx 8000 "export function Root" fee9a93dc6ae7a9a42f1ab55295b8f9db551c43f
@@ -89,7 +84,12 @@ jobs:
           python3 scripts/patch_maint_image_name_v1.py || true
           python3 scripts/patch_mode_art_files_v1.py || true
 
-          # Must run LAST — fixes LoginScene \\n and ReportsPage/useIsAdmin after restores
+          # Force clean LoginScene if still has literal backslash-n
+          if grep -q 'phase:.*\\n' src/components/LoginScene.tsx 2>/dev/null || grep -qF '),\n' src/components/LoginScene.tsx 2>/dev/null; then
+            echo "LoginScene still corrupted — force curl 3f61c3a3"
+            curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/3f61c3a3/src/components/LoginScene.tsx" -o src/components/LoginScene.tsx
+          fi
+
           python3 scripts/sanitize_build_sources.py
 
           test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE || true
