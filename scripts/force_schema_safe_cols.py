@@ -12,10 +12,8 @@ def scrub(path: Path) -> None:
         return
     s = path.read_text()
     s2 = s
-    s2 = s2.replace(
-        "const CUSTOMER_COLS = 'id, name, email, company, role, branch, status, created_at, avatar_url';",
-        "const CUSTOMER_COLS = 'id, name, email, company, role, branch, status, created_at';",
-    )
+    # Keep avatar_url on customers — needed for Live Chat avatars on agent desk
+    # (do NOT strip avatar_url from CUSTOMER_COLS)
     s2 = re.sub(r",\s*actions\b", "", s2)
     s2 = re.sub(r"\bactions\s*,\s*", "", s2)
     s2 = re.sub(
@@ -44,6 +42,11 @@ def scrub(path: Path) -> None:
     s2 = s2.replace(
         "if (nextStatus === 'archived') patch.archived_at = new Date().toISOString();",
         "// if (nextStatus === 'archived') patch.archived_at = new Date().toISOString();",
+    )
+    # Ensure CUSTOMER_COLS includes avatar_url when present as the short list
+    s2 = s2.replace(
+        "const CUSTOMER_COLS = 'id, name, email, company, role, branch, status, created_at';",
+        "const CUSTOMER_COLS = 'id, name, email, company, role, branch, status, created_at, avatar_url';",
     )
     if s2 != s:
         path.write_text(s2)

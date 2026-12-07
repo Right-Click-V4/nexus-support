@@ -52,7 +52,6 @@ jobs:
               if [ "$sz2" -lt "$min" ]; then
                 curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$sha/$path" -o "$path"
               fi
-              echo "  after=$(wc -c < "$path" 2>/dev/null || echo 0)"
             fi
           }
 
@@ -150,9 +149,10 @@ jobs:
           run_py scripts/fix_send_chat_message.py
           run_py scripts/fix_send_chat_message_v2.py
           run_py scripts/patch_chat_realtime.py
-
-          # UI polish after inbox/assist (Back to inbox, assisting label, avatars)
           run_py scripts/patch_livechat_ui_polish_v1.py
+
+          # Claim only via Tickets + agent desk avatars (after claim/assist patches)
+          run_py scripts/patch_livechat_claim_tickets_only_v1.py
 
           run_py scripts/patch_customer_route.py
           run_py scripts/patch_agent_hooks_v1.py
@@ -167,10 +167,10 @@ jobs:
           python3 scripts/restore_system_app_core_v1.py || true
           python3 scripts/restore_sidebar_admin_nav_v1.py || true
 
-          grep -q "Back to inbox" src/components/PortalLiveChat.tsx && echo OK_BACK_INBOX || echo WARN_BACK_INBOX
-          grep -q "Agent assisting you now" src/components/PortalLiveChat.tsx && echo OK_ASSIST_LABEL || echo WARN_ASSIST_LABEL
+          grep -q "TICKET_CLAIM_SEND_GUARD_V1\|canSendAsAgent" src/components/LiveChatPage.tsx && echo OK_CLAIM_GUARD || echo WARN_CLAIM_GUARD
+          grep -q "AGENT_DESK_AVATARS_V1\|customerAvatarMap\|fetchCustomerAvatarByEmail" src/components/LiveChatPage.tsx && echo OK_DESK_AVATARS || echo WARN_DESK_AVATARS
+          grep -q "avatar_url" src/context/TicketContext.tsx && echo OK_CUSTOMER_AVATAR_COL || echo WARN_CUSTOMER_AVATAR_COL
           grep -q "AccountProfilePanel" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
-          grep -q "body: text\|SEND_MSG_FALLBACK" src/context/PlatformContext.tsx && echo OK_SEND_MSG || echo WARN_SEND_MSG
 
           python3 scripts/sanitize_build_sources.py || true
 
