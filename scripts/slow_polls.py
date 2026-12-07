@@ -29,7 +29,8 @@ t = t.replace("const tick = window.setInterval(pull, 500);", "const tick = windo
 t = t.replace("}, 700);", "}, 8000);")
 
 # --- narrow select('*') on heavy tables ---
-# IMPORTANT: chat_messages must stay ascending:true for Messenger order
+# chat_messages: fetch NEWEST first (desc) with higher limit — ascending+limit(200)
+# was loading the oldest 200 system-wide so new chats appeared empty.
 replacements = [
     (
         "supabase.from('knowledge_articles').select('*').order('created_at', { ascending: false })",
@@ -41,11 +42,11 @@ replacements = [
     ),
     (
         "supabase.from('chat_messages').select('*').order('created_at', { ascending: true })",
-        "supabase.from('chat_messages').select('id,conversation_id,sender,text,body,created_at').order('created_at', { ascending: true }).limit(200)",
+        "supabase.from('chat_messages').select('id,conversation_id,sender,text,body,created_at').order('created_at', { ascending: false }).limit(800)",
     ),
     (
         "supabase.from('chat_messages').select('*').order('created_at', { ascending: false })",
-        "supabase.from('chat_messages').select('id,conversation_id,sender,text,body,created_at').order('created_at', { ascending: true }).limit(200)",
+        "supabase.from('chat_messages').select('id,conversation_id,sender,text,body,created_at').order('created_at', { ascending: false }).limit(800)",
     ),
     (
         "supabase.from('automations').select('*')",
@@ -79,6 +80,16 @@ replacements = [
 for a, b in replacements:
     if a in t:
         t = t.replace(a, b)
+
+# Also rewrite any already-limited ascending-200 pattern (from prior deploys / patches)
+t2, n = re.subn(
+    r"supabase\.from\('chat_messages'\)\.select\([^)]*\)\.order\('created_at',\s*\{\s*ascending:\s*true\s*\}\)(?:\.limit\(\d+\))+",
+    "supabase.from('chat_messages').select('id,conversation_id,sender,text,body,created_at').order('created_at', { ascending: false }).limit(800)",
+    t,
+)
+t = t2
+if n:
+    print("rewrote ascending chat_messages limit", n)
 
 # Safety: never leave actions column
 t = t.replace("action,action_value,actions,description", "action,action_value,description")

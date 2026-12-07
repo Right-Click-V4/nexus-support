@@ -78,19 +78,20 @@ jobs:
             run_py "scripts/${s}.py"
           done
 
+          # Live chat messages must load newest-first (after slow_polls)
+          run_py scripts/patch_chat_realtime.py
+
           python3 scripts/restore_system_app_core_v1.py || true
           python3 scripts/restore_sidebar_admin_nav_v1.py || true
           python3 scripts/patch_mode_images_v1.py || true
           python3 scripts/patch_maint_image_name_v1.py || true
           python3 scripts/patch_mode_art_files_v1.py || true
 
-          # Force clean LoginScene if still has literal backslash-n
           if grep -q 'phase:.*\\n' src/components/LoginScene.tsx 2>/dev/null || grep -qF '),\n' src/components/LoginScene.tsx 2>/dev/null; then
             echo "LoginScene still corrupted — force curl 3f61c3a3"
             curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/3f61c3a3/src/components/LoginScene.tsx" -o src/components/LoginScene.tsx
           fi
 
-          # Live Chat claim + assist unlock chain (LiveChatPage starts as stub)
           for s in \
             patch_claim_chat \
             patch_livechat_claim_ui_v2 \
@@ -125,21 +126,18 @@ jobs:
             run_py "scripts/${s}.py"
           done
 
-          # Customer vs Agent login routing
           run_py scripts/patch_customer_route.py
           run_py scripts/patch_agent_hooks_v1.py
           run_py scripts/patch_customer_portal_route_v2.py
 
-          # Customer Portal Account tab + branch + modern profile panel
           run_py scripts/patch_customer_branch.py
           run_py scripts/patch_account_prop_type.py
           run_py scripts/wire_account_panel.py
-
-          # Portal brand (star-X) + unified nav colors
           run_py scripts/patch_portal_brand_nav_v1.py
 
           grep -q "canSendFinal\|ASSIST_UNLOCK_V13\|requestAssist" src/components/LiveChatPage.tsx && echo OK_ASSIST_V13 || echo WARN_ASSIST
           test $(wc -c < src/components/LiveChatPage.tsx) -gt 20000 && echo OK_LIVECHAT_SIZE || echo WARN_LIVECHAT_SIZE
+          grep -q "ascending: false).*limit(800)\|ascending: false }).limit(800)" src/context/PlatformContext.tsx && echo OK_CHAT_MSGS_RECENT || echo WARN_CHAT_MSGS_RECENT
           grep -q "CUSTOMER_PORTAL_ROUTE_V2\|pendingCustomer\|nexus_post_login_role" src/SystemAppCore.tsx src/components/PostLoginLoader.tsx 2>/dev/null && echo OK_CUSTOMER_ROUTE || echo WARN_CUSTOMER_ROUTE
           grep -q "AccountProfilePanel\|Your profile" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
           grep -q "M4 4 L20 20 M20 4 L4 20" src/components/CustomerPortal.tsx && echo OK_PORTAL_X_LOGO || echo WARN_PORTAL_X_LOGO

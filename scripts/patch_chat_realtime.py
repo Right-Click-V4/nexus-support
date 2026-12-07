@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add chat realtime + ascending message order. Safe against slow_polls."""
+"""Chat realtime + newest-first message fetch + optimistic send."""
 from pathlib import Path
 import re
 
@@ -9,21 +9,19 @@ if not p.exists() or p.stat().st_size < 5000:
     raise SystemExit(0)
 t = p.read_text()
 
-# Normalize the chat_messages select in the Promise.all (the one with .order)
-# Match the full chain including any broken parens / repeated limits
+# Normalize chat_messages select: NEWEST 800 (desc). Sort per-conversation ASC below.
 t2, n = re.subn(
     r"supabase\.from\('chat_messages'\)\.select\([^)]*\)\.order\('created_at',\s*\{\s*ascending:\s*(?:true|false)\s*\}\)(?:\)\.limit\(\d+\))*(?:\.limit\(\d+\))*",
-    "supabase.from('chat_messages').select('id,conversation_id,sender,text,body,created_at').order('created_at', { ascending: true }).limit(200)",
+    "supabase.from('chat_messages').select('id,conversation_id,sender,text,body,created_at').order('created_at', { ascending: false }).limit(800)",
     t,
 )
 t = t2
 print("normalized chat_messages select", n)
 
-# Safety cleanup
 t = t.replace(")).limit(", ").limit(")
 t = t.replace("action,action_value,actions,description", "action,action_value,description")
 
-# Messenger-style sort in byConv
+# Messenger-style sort in byConv (oldest first in each thread)
 if "Messenger-style" not in t:
     old = """      for (const m of messages) {
         const cid = (m as ChatMessage & { conversation_id?: string }).conversation_id || '';
@@ -47,7 +45,25 @@ if "Messenger-style" not in t:
         t = t.replace(old, new)
         print("sort ok")
     else:
-        print("sort pattern miss")
+        # Minified / alternate spacing — inject sort after byConv push loop if present
+        alt = re.search(
+            r"(for \(const m of (?:msgs|messages)\) \{[\s\S]*?byConv\[cid\]\.push\(m\);\s*\})",
+            t,
+        )
+        if alt and "Messenger-style" not in t:
+            inject = alt.group(1) + """
+      // Messenger-style: oldest first, newest at bottom
+      for (const cid of Object.keys(byConv)) {
+        byConv[cid].sort((a, b) => {
+          const ta = new Date(a.created_at || 0).getTime();
+          const tb = new Date(b.created_at || 0).getTime();
+          return ta - tb;
+        });
+      }"""
+            t = t[: alt.start()] + inject + t[alt.end() :]
+            print("sort ok (alt)")
+        else:
+            print("sort pattern miss")
 
 # CHAT_REALTIME_V1
 if "CHAT_REALTIME_V1" not in t and "nexus-chat-rt" not in t:
@@ -122,6 +138,57 @@ if "OPTIMISTIC_CHAT_V1" not in t:
     if old_c in t:
         t = t.replace(old_c, new_c, 1)
         print("optimistic create ok")
+
+# Optimistic send so bubbles show immediately (before refresh)
+if "OPTIMISTIC_SEND_V1" not in t:
+    old_send = """    if (supabase) {
+      await supabase.from('chat_messages').insert({ conversation_id: conversationId, text, sender });
+      await supabase.from('chat_conversations').update({ preview: msg.text.slice(0, 120), status: 'active', unread: sender === 'customer' ? 1 : 0, updated_at: new Date().toISOString() }).eq('id', conversationId);
+      await refreshPlatform();
+    } else {
+      setConversations((prev) => prev.map((c) => c.id === conversationId ? { ...c, messages: [...(c.messages || []), msg], preview: msg.text, status: 'active' as const, unread: sender === 'customer' ? (c.unread || 0) + 1 : 0 } : c));
+    }"""
+    new_send = """    // OPTIMISTIC_SEND_V1 — show bubble immediately, then sync
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === conversationId
+          ? {
+              ...c,
+              messages: [...(c.messages || []), msg],
+              preview: msg.text.slice(0, 120),
+              status: 'active' as const,
+              unread: sender === 'customer' ? (c.unread || 0) + 1 : 0,
+              updated_at: new Date().toISOString(),
+            }
+          : c,
+      ),
+    );
+    if (supabase) {
+      try {
+        await supabase.from('chat_messages').insert({ conversation_id: conversationId, text, sender });
+        await supabase
+          .from('chat_conversations')
+          .update({
+            preview: msg.text.slice(0, 120),
+            status: 'active',
+            unread: sender === 'customer' ? 1 : 0,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', conversationId);
+      } catch (err) {
+        console.error('sendChatMessage', err);
+      }
+      try {
+        await refreshPlatform();
+      } catch {
+        /* keep optimistic */
+      }
+    }"""
+    if old_send in t:
+        t = t.replace(old_send, new_send, 1)
+        print("optimistic send ok")
+    else:
+        print("optimistic send pattern miss")
 
 p.write_text(t)
 print("done", len(t), "has RT", "CHAT_REALTIME_V1" in t or "nexus-chat-rt" in t)
