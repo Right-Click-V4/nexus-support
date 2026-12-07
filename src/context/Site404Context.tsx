@@ -1,7 +1,7 @@
-/* realtime-site404-v2 */
+/* realtime-site404-v3-broadcast */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { fetchSite404, readSite404Cache, saveSite404, writeSite404Cache } from '../lib/site404';
+import { listenBrowserOpsFlags, publishOpsFlag, subscribeOpsFlags } from '../lib/opsFlagsBroadcast';
 
 type Site404Value = {
   enabled: boolean;
@@ -12,21 +12,6 @@ type Site404Value = {
 };
 
 const Site404Context = createContext<Site404Value | null>(null);
-const LOCAL_KEY = 'nexus-site-404-on';
-const BC_NAME = 'nexus-site-404-bc';
-
-function broadcast(on: boolean) {
-  try {
-    writeSite404Cache(on);
-    localStorage.setItem(LOCAL_KEY, on ? '1' : '0');
-    localStorage.setItem(LOCAL_KEY + '-tick', String(Date.now()));
-  } catch { /* ignore */ }
-  try {
-    const bc = new BroadcastChannel(BC_NAME);
-    bc.postMessage({ on, at: Date.now() });
-    bc.close();
-  } catch { /* ignore */ }
-}
 
 export function Site404Provider({ children }: { children: ReactNode }) {
   const [enabled, setEnabledState] = useState(readSite404Cache);
@@ -36,7 +21,6 @@ export function Site404Provider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-
     const apply = (on: boolean) => {
       if (cancelled) return;
       setEnabledState(on);
@@ -45,7 +29,7 @@ export function Site404Provider({ children }: { children: ReactNode }) {
 
     const readyTimer = window.setTimeout(() => {
       if (!cancelled) setReady(true);
-    }, 2000);
+    }, 1500);
 
     fetchSite404()
       .then(apply)
@@ -54,39 +38,22 @@ export function Site404Provider({ children }: { children: ReactNode }) {
         if (!cancelled) setReady(true);
       });
 
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === LOCAL_KEY && e.newValue != null) apply(e.newValue === '1');
-    };
-    window.addEventListener('storage', onStorage);
-
-    let bc: BroadcastChannel | null = null;
-    try {
-      bc = new BroadcastChannel(BC_NAME);
-      bc.onmessage = (ev) => {
-        if (ev?.data && typeof ev.data.on === 'boolean') apply(ev.data.on);
-      };
-    } catch { /* ignore */ }
-
-    let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
-    if (isSupabaseConfigured && supabase) {
-      channel = supabase
-        .channel('nexus-site-404-rt')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'forms' }, () => {
-          void fetchSite404().then(apply);
-        })
-        .subscribe();
-    }
+    const unsubRt = subscribeOpsFlags((ev) => {
+      if (ev.kind === 'site404') apply(ev.on);
+    });
+    const unsubBrowser = listenBrowserOpsFlags((ev) => {
+      if (ev.kind === 'site404') apply(ev.on);
+    });
 
     const poll = window.setInterval(() => {
       void fetchSite404().then(apply);
-    }, 2500);
+    }, 2000);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('storage', onStorage);
       window.clearInterval(poll);
-      try { bc?.close(); } catch { /* ignore */ }
-      if (channel && supabase) void supabase.removeChannel(channel);
+      unsubRt();
+      unsubBrowser();
     };
   }, []);
 
@@ -94,14 +61,13 @@ export function Site404Provider({ children }: { children: ReactNode }) {
     setSaving(true);
     setError(null);
     setEnabledState(on);
-    broadcast(on);
+    writeSite404Cache(on);
+    await publishOpsFlag('site404', on);
     try {
       await saveSite404(on);
-      broadcast(on);
+      await publishOpsFlag('site404', on);
     } catch (err) {
-      setEnabledState(!on);
-      broadcast(!on);
-      setError(err instanceof Error ? err.message : 'Could not update 404 mode');
+      setError(err instanceof Error ? err.message : 'Saved locally; DB sync failed (others still get realtime broadcast)');
     } finally {
       setSaving(false);
     }
