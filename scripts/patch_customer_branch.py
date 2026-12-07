@@ -151,7 +151,27 @@ if auth.exists():
 lp = Path('src/components/LoginPage.tsx')
 if lp.exists():
     s = lp.read_text()
-    if 'CUSTOMER_BRANCH_V1' not in s:
+    # Idempotent: restored LoginPage often already declares branch without the marker
+    already_has_branch = (
+        'CUSTOMER_BRANCH_V1' in s
+        or 'const [branch, setBranch]' in s
+        or 'const [branch,setBranch]' in s
+    )
+    if already_has_branch:
+        # Ensure import + signup wiring even when state already exists
+        if 'loadAvailableBranches' not in s:
+            s = s.replace("from 'react';", "from 'react';\nimport { loadAvailableBranches } from '../lib/branches';", 1)
+            if 'const branchOptions' not in s and 'const [branch, setBranch]' in s:
+                s = s.replace(
+                    "const [branch, setBranch] = useState('');",
+                    "const [branch, setBranch] = useState(''); // CUSTOMER_BRANCH_V1\n  const branchOptions = loadAvailableBranches();",
+                    1,
+                )
+            lp.write_text(s)
+            print('LP branch state already present — wired options only')
+        else:
+            print('LP already')
+    else:
         if 'loadAvailableBranches' not in s:
             s = s.replace("from 'react';", "from 'react';\nimport { loadAvailableBranches } from '../lib/branches';", 1)
         s = s.replace(
@@ -187,13 +207,11 @@ if lp.exists():
         )
         lp.write_text(s)
         print('LP done')
-    else:
-        print('LP already')
 
 app = Path('src/components/AccountProfilePanel.tsx')
 if app.exists():
     s = app.read_text()
-    if 'CUSTOMER_BRANCH_V1' not in s:
+    if 'CUSTOMER_BRANCH_V1' not in s and 'const [branch, setBranch]' not in s:
         if 'loadAvailableBranches' not in s:
             s = s.replace("from 'react';", "from 'react';\nimport { loadAvailableBranches } from '../lib/branches';", 1)
         s = s.replace(
