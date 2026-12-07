@@ -132,6 +132,7 @@ jobs:
 
           # Customer Portal Account tab + branch + modern profile panel
           run_py scripts/patch_customer_branch.py
+          run_py scripts/patch_account_prop_type.py
           run_py scripts/wire_account_panel.py
 
           grep -q "canSendFinal\|ASSIST_UNLOCK_V13\|requestAssist" src/components/LiveChatPage.tsx && echo OK_ASSIST_V13 || echo WARN_ASSIST
