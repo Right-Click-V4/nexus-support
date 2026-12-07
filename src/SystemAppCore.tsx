@@ -1,6 +1,7 @@
 /* SystemAppCore - presence + safe login entry */
 /* postlogin-agent-v1 */
 /* role-route-guard-v1 */
+/* no-tdz-agent-shell-v1 */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -24,7 +25,7 @@ import LoginPage from './components/LoginPage';
 import CustomerPortal from './components/CustomerPortal';
 import MaintenanceScreen from './components/MaintenanceScreen';
 import NotFoundScreen from './components/NotFoundScreen';
-import PostLoginLoader from './components/PostLoginLoader';
+import PostLoginLoader, { PostLoginShell, BootLoader } from './components/PostLoginLoader';
 import { useAuth } from './context/AuthContext';
 import { TicketProvider, useTickets } from './context/TicketContext';
 import { PlatformProvider } from './context/PlatformContext';
@@ -39,7 +40,7 @@ function agentHomeUrl(): string {
   try {
     const origin = window.location.origin;
     const path = (window.location.pathname || '/').replace(/\/portal.*$/i, '').replace(/\/?$/, '') || '';
-    return origin + (path || '/') + (path.endsWith('/') ? '' : path ? '' : '');
+    return origin + (path || '/');
   } catch {
     return '/';
   }
@@ -73,13 +74,26 @@ export function getModeFromHash(): AppMode {
 }
 
 function AgentShell() {
-  const { user, signOut } = useAuth();
+  // Hooks first — never reference user/accountRole before this line
+  const { user, signOut, accountRole } = useAuth();
   const { currentAgent, touchPresence, setPresenceStatus } = useTickets() as any;
   const updateAgentStatus = setPresenceStatus;
   const [page, setPage] = useState('overview');
   const [agentStatus, setAgentStatus] = useState('online');
   const [agentStatusMessage, setAgentStatusMessage] = useState('');
   const { isAdmin } = useIsAdmin();
+
+  // CUSTOMER_FORCE_PORTAL_V2 — after useAuth (no TDZ)
+  useEffect(() => {
+    if (!user) return;
+    if (accountRole === 'customer') {
+      try {
+        window.location.hash = '#/portal';
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [user, accountRole]);
 
   useEffect(() => {
     try {
@@ -222,7 +236,6 @@ function AgentOrLogin() {
     setShowLoader(true);
   }, [user, loading, accountRole]);
 
-  // Customer on agent URL -> hard redirect to portal
   useEffect(() => {
     if (loading || !user) return;
     if (accountRole !== 'customer') return;
@@ -236,25 +249,21 @@ function AgentOrLogin() {
   }, [user, loading, accountRole]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
-        Loading…
-      </div>
-    );
+    return <BootLoader label="Loading…" />;
   }
 
   if (!user) return <LoginPage />;
 
   if (accountRole === 'customer') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
-        Opening customer portal…
-      </div>
-    );
+    return <BootLoader label="Opening customer portal…" />;
   }
 
   if (showLoader) {
-    return <PostLoginLoader onDone={() => setShowLoader(false)} role="agent" />;
+    return (
+      <PostLoginShell ready label="Opening agent workspace…" variant="agent">
+        <AgentShell />
+      </PostLoginShell>
+    );
   }
 
   return <AgentShell />;
@@ -263,7 +272,6 @@ function AgentOrLogin() {
 function PortalOrLogin() {
   const { user, loading, accountRole } = useAuth();
 
-  // Agent/admin on portal URL -> hard redirect to agent workspace
   useEffect(() => {
     if (loading || !user) return;
     if (accountRole === 'customer') return;
@@ -277,24 +285,15 @@ function PortalOrLogin() {
   }, [user, loading, accountRole]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
-        Loading…
-      </div>
-    );
+    return <BootLoader label="Loading…" />;
   }
 
   if (!user) {
-    // Prefer customer-oriented login when on portal path
     return <LoginPage />;
   }
 
   if (accountRole === 'agent' || accountRole === 'admin') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
-        Opening agent workspace…
-      </div>
-    );
+    return <BootLoader label="Opening agent workspace…" />;
   }
 
   return <PortalShell />;
@@ -352,11 +351,7 @@ export function Root() {
   }
 
   if (loading && mode === 'agent') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] text-slate-300">
-        Loading…
-      </div>
-    );
+    return <BootLoader label="Loading…" />;
   }
 
   return (

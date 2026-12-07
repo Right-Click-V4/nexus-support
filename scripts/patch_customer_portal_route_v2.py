@@ -5,6 +5,7 @@
 - AgentOrLogin never mounts AgentShell for customers
 - Portal mode never keeps agent/admin on customer portal
 - Auth signIn stores post-login role in sessionStorage
+- NEVER inject hooks that reference user/accountRole before useAuth() runs
 """
 from pathlib import Path
 import re
@@ -171,33 +172,6 @@ def patch_auth_context() -> None:
 
 
 def ensure_boot_imports(s: str) -> str:
-    if "BootLoader" not in s or "from './components/PostLoginLoader'" in s or 'from "./components/PostLoginLoader"' in s:
-        if "BootLoader" in s and "PostLoginLoader" in s and "BootLoader" not in s.split("from")[0]:
-            # has BootLoader usage — ensure import
-            if "PostLoginShell" not in s and "BootLoader" in s:
-                pass
-        if "BootLoader" in s and "import PostLoginLoader" in s and ", BootLoader" not in s and "BootLoader," not in s:
-            s = s.replace(
-                "import PostLoginLoader from './components/PostLoginLoader';",
-                "import PostLoginLoader, { PostLoginShell, BootLoader } from './components/PostLoginLoader';",
-                1,
-            )
-            print("BootLoader import fixed")
-        elif "BootLoader" in s and "from './components/PostLoginLoader'" not in s:
-            # add import after PostLoginLoader default if present
-            if "import PostLoginLoader from './components/PostLoginLoader';" in s:
-                s = s.replace(
-                    "import PostLoginLoader from './components/PostLoginLoader';",
-                    "import PostLoginLoader, { PostLoginShell, BootLoader } from './components/PostLoginLoader';",
-                    1,
-                )
-            else:
-                s = s.replace(
-                    "import PostLoginLoader from './components/PostLoginLoader';",
-                    "import PostLoginLoader, { PostLoginShell, BootLoader } from './components/PostLoginLoader';",
-                    1,
-                )
-    # Prefer named imports when using BootLoader / PostLoginShell
     if ("BootLoader" in s or "PostLoginShell" in s) and "{ PostLoginShell, BootLoader }" not in s:
         if "import PostLoginLoader from './components/PostLoginLoader';" in s:
             s = s.replace(
@@ -206,6 +180,80 @@ def ensure_boot_imports(s: str) -> str:
                 1,
             )
             print("named BootLoader import")
+        elif "import PostLoginLoader," in s:
+            print("BootLoader import already partial")
+    return s
+
+
+def patch_agent_shell_force_portal(s: str) -> str:
+    """Inject customer redirect AFTER useAuth declares user/accountRole (no TDZ)."""
+    if "CUSTOMER_FORCE_PORTAL_V2" in s and "Cannot access" not in s:
+        # Still rewrite if the known-bad pattern exists: effect before useAuth
+        bad = re.search(
+            r"function AgentShell\(\) \{\s*// CUSTOMER_FORCE_PORTAL_V2[\s\S]*?useEffect\([\s\S]*?\}, \[user, accountRole\]\);",
+            s,
+        )
+        if not bad:
+            # Also detect minification-source pattern: effect right after function open before const {
+            bad2 = re.search(
+                r"function AgentShell\(\) \{\s*\n\s*// CUSTOMER_FORCE_PORTAL",
+                s,
+            )
+            if not bad2:
+                print("AgentShell force portal already safe")
+                return s
+
+    # Remove any prior inject at the top of AgentShell (the TDZ bug)
+    s = re.sub(
+        r"(function AgentShell\(\) \{)\s*// CUSTOMER_FORCE_PORTAL_V2[\s\S]*?\}, \[user, accountRole\]\);\s*",
+        r"\1\n",
+        s,
+        count=1,
+    )
+
+    inject = """
+  // CUSTOMER_FORCE_PORTAL_V2 — never keep customers on the agent desk (after useAuth)
+  useEffect(() => {
+    if (!user) return;
+    if (accountRole === 'customer') {
+      try {
+        window.location.hash = '#/portal';
+      } catch {}
+    }
+  }, [user, accountRole]);
+"""
+
+    # Prefer: after a useAuth line that already includes accountRole
+    patterns = [
+        (
+            r"(const \{[^}]*\buser\b[^}]*\baccountRole\b[^}]*\} = useAuth\(\);)",
+            r"\1" + inject,
+        ),
+        (
+            r"(const \{[^}]*\baccountRole\b[^}]*\buser\b[^}]*\} = useAuth\(\);)",
+            r"\1" + inject,
+        ),
+        (
+            r"(const \{ user, signOut \} = useAuth\(\);)",
+            r"const { user, signOut, accountRole } = useAuth();" + inject,
+        ),
+        (
+            r"(const \{ user, loading: authLoading, signOut \} = useAuth\(\);)",
+            r"const { user, loading: authLoading, signOut, accountRole } = useAuth();" + inject,
+        ),
+        (
+            r"(const \{ user, loading: authLoading, signOut, accountRole \} = useAuth\(\);)",
+            r"\1" + inject,
+        ),
+    ]
+
+    for pat, repl in patterns:
+        if re.search(pat, s):
+            s = re.sub(pat, repl, s, count=1)
+            print("AgentShell force portal after useAuth")
+            return s
+
+    print("WARN: could not place AgentShell force portal safely")
     return s
 
 
@@ -226,18 +274,10 @@ def patch_system_app() -> None:
     return () => window.clearTimeout(t);
   }, []);
 
-  // Customer must never stay on agent desk
+  // Customer must never stay on agent desk — DB role wins over tab hint
   useEffect(() => {
     if (!user) return;
-    let stored: string | null = null;
-    try {
-      stored = sessionStorage.getItem('nexus_post_login_role');
-    } catch {
-      /* ignore */
-    }
-    // Prefer DB accountRole over tab hint when they disagree
-    const isCustomer = accountRole === 'customer';
-    if (!isCustomer) return;
+    if (accountRole !== 'customer') return;
     try {
       const h = (window.location.hash || '').replace(/^#\\/?/, '').toLowerCase();
       if (h !== 'portal' && !h.startsWith('portal/')) {
@@ -255,7 +295,6 @@ def patch_system_app() -> None:
     return <LoginPage />;
   }
 
-  // DB role wins: only customers are blocked from agent shell
   if (accountRole === 'customer') {
     return <BootLoader label="Opening customer portal..." />;
   }
@@ -269,7 +308,7 @@ def patch_system_app() -> None:
 """
 
     m = re.search(
-        r"function AgentOrLogin\(\) \{[\s\S]*?\n\}(?=\n\nexport function Root|\nexport function Root|\nfunction PortalOrLogin)",
+        r"function AgentOrLogin\(\) \{[\s\S]*?\n\}(?=\n\nexport function Root|\nexport function Root|\nfunction PortalOrLogin|\nfunction PortalRoleGuard)",
         s,
     )
     if not m:
@@ -280,7 +319,9 @@ def patch_system_app() -> None:
     else:
         print("AgentOrLogin pattern miss")
 
-    # Ensure portal path redirects staff away (Root portal branch)
+    s = patch_agent_shell_force_portal(s)
+
+    # Ensure portal path redirects staff away
     if "ROLE_ROUTE_GUARD_PORTAL" not in s:
         portal_guard = """
 function PortalRoleGuard({ children }: { children: ReactNode }) {
@@ -294,7 +335,7 @@ function PortalRoleGuard({ children }: { children: ReactNode }) {
       if (path.includes('portal')) {
         const origin = window.location.origin;
         const base = path.replace(/\\/portal.*$/i, '').replace(/\\/?$/, '') || '';
-        window.location.replace(origin + (base || '/') );
+        window.location.replace(origin + (base || '/'));
       } else {
         window.location.hash = '#/';
       }
@@ -310,7 +351,6 @@ function PortalRoleGuard({ children }: { children: ReactNode }) {
 }
 """
         if "function PortalRoleGuard" not in s:
-            # insert before Root
             if "export function Root()" in s:
                 s = s.replace("export function Root()", portal_guard + "\nexport function Root()", 1)
                 print("PortalRoleGuard inserted")
@@ -318,49 +358,12 @@ function PortalRoleGuard({ children }: { children: ReactNode }) {
                 s = s.replace("function Root()", portal_guard + "\nfunction Root()", 1)
                 print("PortalRoleGuard inserted (fn)")
 
-        # Wrap portal shell usage
         if "<PortalShell />" in s and "PortalRoleGuard" in s:
-            s = s.replace(
-                "<PortalShell />",
-                "<PortalRoleGuard><PortalShell /></PortalRoleGuard>",
-            )
-            # avoid double-wrap
+            s = s.replace("<PortalShell />", "<PortalRoleGuard><PortalShell /></PortalRoleGuard>")
             while "<PortalRoleGuard><PortalRoleGuard>" in s:
-                s = s.replace(
-                    "<PortalRoleGuard><PortalRoleGuard>",
-                    "<PortalRoleGuard>",
-                )
-                s = s.replace(
-                    "</PortalRoleGuard></PortalRoleGuard>",
-                    "</PortalRoleGuard>",
-                )
+                s = s.replace("<PortalRoleGuard><PortalRoleGuard>", "<PortalRoleGuard>")
+                s = s.replace("</PortalRoleGuard></PortalRoleGuard>", "</PortalRoleGuard>")
             print("PortalShell wrapped")
-
-    if "CUSTOMER_FORCE_PORTAL_V2" not in s:
-        inject = """
-  // CUSTOMER_FORCE_PORTAL_V2 — never keep customers on the agent desk
-  useEffect(() => {
-    if (!user) return;
-    if (accountRole === 'customer') {
-      try {
-        window.location.hash = '#/portal';
-      } catch {}
-    }
-  }, [user, accountRole]);
-"""
-        if "const { user, loading: authLoading, signOut" in s:
-            s = s.replace(
-                "const { user, loading: authLoading, signOut",
-                "const { user, loading: authLoading, signOut, accountRole",
-                1,
-            )
-            s = s.replace(
-                "const { user, loading: authLoading, signOut, accountRole, accountRole",
-                "const { user, loading: authLoading, signOut, accountRole",
-            )
-        if "function AgentShell() {" in s and "CUSTOMER_FORCE_PORTAL_V2" not in s:
-            s = s.replace("function AgentShell() {", "function AgentShell() {" + inject, 1)
-            print("AgentShell force portal")
 
     s = ensure_boot_imports(s)
     p.write_text(s)
