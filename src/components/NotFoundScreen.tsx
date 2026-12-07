@@ -1,5 +1,5 @@
 const BASE = import.meta.env.BASE_URL || '/';
-const src = `${BASE}${encodeURIComponent('404_ Monsters Overran the Station.png')}`;
+const src = `${BASE}real404.jpg`;
 
 export default function NotFoundScreen({
   onAdminSignIn,
@@ -30,8 +30,15 @@ export default function NotFoundScreen({
         <div className="nf-frame">
           <img
             src={src}
-            alt="404 — page not found. Monsters overran the station."
+            alt="404 — page not found"
             className="nf-art"
+            onError={(e) => {
+              const el = e.currentTarget;
+              if (!el.dataset.fallback) {
+                el.dataset.fallback = '1';
+                el.src = `${BASE}404.jpg`;
+              }
+            }}
           />
         </div>
 
@@ -48,12 +55,6 @@ export default function NotFoundScreen({
             </button>
           ) : null}
         </div>
-
-        {onAdminSignIn ? (
-          <button type="button" onClick={onAdminSignIn} className="nf-admin-btn">
-            Admin sign in
-          </button>
-        ) : null}
       </div>
 
       <style>{`
@@ -79,8 +80,8 @@ export default function NotFoundScreen({
           position: absolute;
           inset: 0;
           background-image:
-            linear-gradient(rgba(251, 113, 133, 0.07) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(251, 113, 133, 0.07) 1px, transparent 1px);
+            linear-gradient(rgba(244, 114, 182, 0.07) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(244, 114, 182, 0.07) 1px, transparent 1px);
           background-size: 48px 48px;
           mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 20%, transparent 75%);
           animation: nf-grid-drift 28s linear infinite;
@@ -96,7 +97,7 @@ export default function NotFoundScreen({
           height: min(42vw, 420px);
           left: -8%;
           top: 18%;
-          background: radial-gradient(circle, rgba(244, 63, 94, 0.5), transparent 70%);
+          background: radial-gradient(circle, rgba(190, 24, 93, 0.45), transparent 70%);
           animation: nf-float 16s ease-in-out infinite alternate;
         }
         .nf-orb-b {
@@ -104,7 +105,7 @@ export default function NotFoundScreen({
           height: min(36vw, 360px);
           right: -6%;
           bottom: 12%;
-          background: radial-gradient(circle, rgba(139, 92, 246, 0.35), transparent 70%);
+          background: radial-gradient(circle, rgba(56, 189, 248, 0.3), transparent 70%);
           animation: nf-float 19s ease-in-out infinite alternate-reverse;
         }
         .nf-orb-c {
@@ -112,7 +113,7 @@ export default function NotFoundScreen({
           height: min(28vw, 280px);
           left: 40%;
           top: -8%;
-          background: radial-gradient(circle, rgba(251, 191, 36, 0.22), transparent 70%);
+          background: radial-gradient(circle, rgba(244, 114, 182, 0.28), transparent 70%);
           animation: nf-float 22s ease-in-out infinite alternate;
         }
         .nf-scan {
@@ -120,8 +121,8 @@ export default function NotFoundScreen({
           left: 0;
           right: 0;
           height: 2px;
-          background: linear-gradient(90deg, transparent, rgba(251, 113, 133, 0.7), transparent);
-          box-shadow: 0 0 18px 4px rgba(244, 63, 94, 0.35);
+          background: linear-gradient(90deg, transparent, rgba(244, 114, 182, 0.65), transparent);
+          box-shadow: 0 0 18px 4px rgba(190, 24, 93, 0.35);
           animation: nf-scan 7s linear infinite;
           opacity: 0.7;
         }
@@ -134,13 +135,15 @@ export default function NotFoundScreen({
             radial-gradient(1.5px 1.5px at 32% 35%, rgba(255,255,255,.7) 50%, transparent 52%),
             radial-gradient(1px 1px at 55% 15%, rgba(125,211,252,.8) 50%, transparent 52%),
             radial-gradient(1.2px 1.2px at 72% 62%, rgba(244,114,182,.75) 50%, transparent 52%),
-            radial-gradient(1px 1px at 88% 40%, rgba(255,255,255,.65) 50%, transparent 52%);
+            radial-gradient(1px 1px at 88% 40%, rgba(255,255,255,.65) 50%, transparent 52%),
+            radial-gradient(1.4px 1.4px at 42% 82%, rgba(251,113,133,.7) 50%, transparent 52%),
+            radial-gradient(1px 1px at 95% 78%, rgba(255,255,255,.55) 50%, transparent 52%);
           animation: nf-twinkle 5s ease-in-out infinite alternate;
         }
         .nf-ring {
           position: absolute;
           border-radius: 50%;
-          border: 1px solid rgba(251, 113, 133, 0.16);
+          border: 1px solid rgba(244, 114, 182, 0.18);
         }
         .nf-ring-a {
           width: min(55vw, 560px);
@@ -156,7 +159,7 @@ export default function NotFoundScreen({
           left: 50%;
           top: 50%;
           transform: translate(-50%, -50%);
-          border-color: rgba(244, 63, 94, 0.1);
+          border-color: rgba(56, 189, 248, 0.12);
           animation: nf-spin 32s linear infinite reverse;
         }
         .nf-content {
@@ -184,8 +187,8 @@ export default function NotFoundScreen({
           font-weight: 600;
           letter-spacing: 0.04em;
           text-transform: uppercase;
-          color: #ffe4e6;
-          background: rgba(244, 63, 94, 0.18);
+          color: #fecdd3;
+          background: rgba(190, 24, 93, 0.18);
           border: 1px solid rgba(251, 113, 133, 0.35);
           backdrop-filter: blur(8px);
         }
@@ -217,7 +220,7 @@ export default function NotFoundScreen({
           box-shadow:
             0 0 0 1px rgba(255, 255, 255, 0.05) inset,
             0 24px 60px rgba(0, 0, 0, 0.55),
-            0 0 50px rgba(244, 63, 94, 0.22);
+            0 0 50px rgba(190, 24, 93, 0.22);
           background: rgba(10, 6, 28, 0.4);
         }
         .nf-copy {
@@ -229,22 +232,30 @@ export default function NotFoundScreen({
           max-width: 36rem;
           text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
         }
-        .nf-actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:18px; }
-        .nf-home-btn { padding:10px 20px; border-radius:999px; border:1px solid rgba(167,139,250,0.45); background:rgba(124,58,237,0.9); color:#f5f3ff; font-size:13px; font-weight:600; cursor:pointer; }
-        .nf-home-btn:hover { background:rgba(139,92,246,0.95); }
-        .nf-admin-btn {
+        .nf-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          justify-content: center;
+        }
+        .nf-home-btn, .nf-admin-btn {
           margin-top: 2px;
           padding: 0.55rem 1.1rem;
           border-radius: 0.75rem;
           border: 1px solid rgba(251, 113, 133, 0.4);
-          background: linear-gradient(180deg, #f43f5e, #be123c);
+          background: linear-gradient(180deg, #e11d48, #9f1239);
           color: #fff;
           font-size: 0.875rem;
           font-weight: 600;
           cursor: pointer;
-          box-shadow: 0 8px 24px rgba(190, 24, 93, 0.35);
+          box-shadow: 0 8px 24px rgba(159, 18, 57, 0.35);
         }
-        .nf-admin-btn:hover { filter: brightness(1.08); }
+        .nf-home-btn {
+          background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+          border-color: rgba(196, 181, 253, 0.4);
+          box-shadow: 0 8px 24px rgba(109, 40, 217, 0.35);
+        }
+        .nf-home-btn:hover, .nf-admin-btn:hover { filter: brightness(1.08); }
 
         @keyframes nf-grid-drift {
           from { background-position: 0 0; }
