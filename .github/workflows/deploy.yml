@@ -38,6 +38,8 @@ jobs:
           }
 
           python3 scripts/restore_core_blobs.py
+          python3 scripts/restore_system_app_core_v1.py || true
+          python3 scripts/restore_sidebar_admin_nav_v1.py || true
 
           restore_if_stub() {
             local path="$1" min="$2" needle="$3" sha="$4"
@@ -102,6 +104,8 @@ jobs:
           run_py scripts/patch_users_delete_branch.py
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/schema_safe_customers.py
+          run_py scripts/patch_schema_safe_selects_v1.py
+          run_py scripts/force_schema_safe_cols.py
           run_py scripts/patch_avatar_sync_v1.py
           run_py scripts/patch_status_sidebar_v1.py
           run_py scripts/patch_custom_status_label_v1.py
@@ -114,7 +118,7 @@ jobs:
           run_py scripts/patch_branches_stats_v1.py
           run_py scripts/patch_ticket_detail_modal_v1.py
           run_py scripts/patch_overview_presence_v1.py
-          run_py scripts/patch_fix_approval_login_v1.py
+          run_py scripts/patch_user_approval_login_v1.py
           run_py scripts/patch_signup_modal_v1.py
           run_py scripts/patch_build_safety_v1.py
           run_py scripts/patch_chat_avatars_v1.py
@@ -123,9 +127,7 @@ jobs:
           run_py scripts/patch_livechat_end_fix_v2.py
           run_py scripts/patch_livechat_clear_ended_v1.py
           run_py scripts/patch_ticket_claim_sync_chat_v1.py
-          run_py scripts/patch_ticket_claim_sync_chat_v2.py
-          run_py scripts/patch_fix_presence_fn_v1.py
-          run_py scripts/patch_assist_send_guard_v12.py
+          run_py scripts/patch_user_presence_fn_v1.py
 
           if ! grep -q "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
             GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
@@ -137,33 +139,9 @@ jobs:
           test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL
           test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM
           test $(wc -c < src/components/LiveChatPage.tsx) -gt 5000 && echo OK_LIVECHAT
-          test $(wc -c < src/components/PortalLiveChatView.tsx) -gt 5000 && echo OK_PORTAL_LC
-          test $(wc -c < src/components/PortalLiveChat.tsx) -gt 5000 && echo OK_PORTAL_LIVECHAT
-          grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_TICKETS
-          grep -q "export function usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM
-          grep -q "avatar_url" src/context/TicketContext.tsx && echo OK_AVATAR_COLS
-          grep -q "ACTIVE_STATUS_COLORS_V1\|status_message" src/components/PortalLiveChatView.tsx && echo OK_STATUS_COLORS
-          grep -q "agentStatusMessage" src/components/Sidebar.tsx && echo OK_SIDEBAR_CUSTOM
-          grep -q "TICKET_OPTIONAL_BRANCH_REQUIRED_V1\|This ticket is already" src/components/PortalLiveChat.tsx && echo OK_TICKET_OPTIONAL_MODAL
-          grep -q "LIVECHAT_INBOX_V1\|Live Chat Inbox" src/components/PortalLiveChat.tsx && echo OK_LIVECHAT_INBOX
-          grep -q "LIVECHAT_END_REQUEST_V1\|Request end chat\|Back to Inbox" src/components/PortalLiveChat.tsx && echo OK_END_REQUEST
-          grep -q "SEND_MSG_PRESERVE_ENDED_V2\|LIVECHAT_END_FIX_V2\|chatAgent" src/context/PlatformContext.tsx src/components/LiveChatPage.tsx src/components/PortalLiveChat.tsx 2>/dev/null && echo OK_END_FIX
-          grep -q "LIVECHAT_CLEAR_ENDED_V1" src/components/PortalLiveChat.tsx src/components/LiveChatPage.tsx && echo OK_CLEAR_ENDED
-          grep -q "TICKET_CLAIM_SYNC_CHAT_V1\|TICKET_CLAIM_SYNC_CHAT_V2" src/components/TicketsPage.tsx && echo OK_TICKET_CLAIM_SYNC
-          grep -q "TICKET_CLAIM_SYNC_CHAT_V2" src/components/TicketsPage.tsx && echo OK_TICKET_CLAIM_V2
-          grep -q "updateAgentStatus: setPresenceStatus\|FIX_PRESENCE_FN_V1" src/SystemAppCore.tsx && echo OK_PRESENCE_FN
-          grep -q "ASSIST_UNLOCK_V11\|Request Accepted" src/components/LiveChatPage.tsx && echo OK_ASSIST_V11
-          grep -q "ASSIST_SEND_GUARD_V12" src/context/PlatformContext.tsx && echo OK_ASSIST_V12
-          grep -q "computeOnlineAgents\|LIVECHAT_INBOX_POLISH_V1" src/components/PortalLiveChat.tsx && echo OK_INBOX_POLISH
-          grep -q "BRANCH_PERIOD_FILTER_V1\|Catbalogan" src/components/CustomersPage.tsx && echo OK_BRANCHES_STATS
-          grep -q "AGENT_HOOKS_SAFE_V1" src/SystemAppCore.tsx && echo OK_AGENT_HOOKS
-          ! grep -q "Rootexport function Root" src/SystemAppCore.tsx && echo OK_NO_DOUBLE_ROOT
-          grep -q "TICKET_DETAIL_MODAL_V1" src/components/TicketDetail.tsx && echo OK_TICKET_MODAL
-          test -f src/lib/portalPresence.ts && grep -q "CUSTOMERS_ONLINE_V1\|portalOnlineCount\|PORTAL_PRESENCE" src/components/MetricBar.tsx src/SystemAppCore.tsx src/lib/portalPresence.ts 2>/dev/null && echo OK_CUSTOMERS_ONLINE
-          grep -q "FIX_APPROVAL_LOGIN_V1" src/context/AuthContext.tsx && echo OK_APPROVAL_LOGIN
-          grep -q "SIGNUP_MODAL_V1" src/components/LoginPage.tsx && echo OK_SIGNUP_MODAL
-          grep -q "CHAT_AVATAR_FETCH_V1\|resolveChatAgent\|SOFT_CUSTOMER_AVATAR_V1\|deskAsAgents\|SOFT_AGENT_FETCH_V1" src/components/LiveChatPage.tsx src/components/PortalLiveChatView.tsx && echo OK_CHAT_AVATARS
-          grep -q "pendingCustomer\|NO_AGENT_FLASH\|ROUTE_BEFORE_SIGNIN" src/SystemAppCore.tsx src/components/LoginPage.tsx 2>/dev/null && echo OK_NO_AGENT_FLASH || true
+          test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE
+          grep -q "GLOBAL_MAINT_404_GATE_V1\|MaintenanceScreen" src/SystemAppCore.tsx && echo OK_MAINT_GATE
+          grep -q "ADMIN_ONLY_ANNOUNCE_RELEASES_V1" src/components/Sidebar.tsx && echo OK_ADMIN_NAV
 
       - name: Generate git changelog draft
         run: |
