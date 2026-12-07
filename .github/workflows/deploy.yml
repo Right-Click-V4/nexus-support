@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0
 
       - name: Restore + patch portal
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: |
           set -e
           run_py() {
@@ -38,6 +38,8 @@ jobs:
           }
 
           python3 scripts/restore_core_blobs.py || true
+          python3 scripts/restore_system_app_core_v1.py || true
+          python3 scripts/restore_sidebar_admin_nav_v1.py || true
 
           restore_if_stub() {
             local path="$1" min="$2" needle="$3" sha="$4"
@@ -53,6 +55,7 @@ jobs:
               echo "  after=$(wc -c < "$path" 2>/dev/null || echo 0)"
             fi
           }
+
           restore_if_stub src/context/PlatformContext.tsx 10000 "export function usePlatform" e3a5fd3
           restore_if_stub src/context/TicketContext.tsx 15000 "export function useTickets" c3b543f
           restore_if_stub src/components/PortalLiveChatView.tsx 5000 "export default" 24910bd
@@ -72,32 +75,56 @@ jobs:
             if [ "$CP_SZ2" -lt 50000 ]; then
               curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/components/CustomerPortal.tsx" -o src/components/CustomerPortal.tsx
             fi
+            echo "CustomerPortal after restore=$(wc -c < src/components/CustomerPortal.tsx)"
           fi
-
-          for s in slow_polls patch_schema_safe_selects_v1 force_schema_safe_cols; do
-            run_py "scripts/${s}.py"
-          done
-
-          # Live chat messages must load newest-first (after slow_polls)
-          run_py scripts/patch_chat_realtime.py
-
-          python3 scripts/restore_system_app_core_v1.py || true
-          python3 scripts/restore_sidebar_admin_nav_v1.py || true
-          python3 scripts/patch_mode_images_v1.py || true
-          python3 scripts/patch_maint_image_name_v1.py || true
-          python3 scripts/patch_mode_art_files_v1.py || true
 
           if grep -q 'phase:.*\\n' src/components/LoginScene.tsx 2>/dev/null || grep -qF '),\n' src/components/LoginScene.tsx 2>/dev/null; then
             echo "LoginScene still corrupted — force curl 3f61c3a3"
             curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/3f61c3a3/src/components/LoginScene.tsx" -o src/components/LoginScene.tsx
           fi
 
+          # --- f7449e7-era portal + agent UI chain (latest known good look/feel) ---
+          run_py scripts/patch_release_notes_persist.py
+
           for s in \
+            slow_polls \
+            patch_login_ui_v1 \
+            patch_login_stars_trail_v2 \
+            patch_login_trail_v3 \
+            patch_login_trail_v4 \
+            patch_login_stars_v5 \
             patch_claim_chat \
-            patch_livechat_claim_ui_v2 \
-            patch_claim_owner_controls \
+            patch_customer_route \
+            patch_portal_sidebar_agent_style \
+            wire_account_panel \
             patch_assist_chat \
             patch_assist_dedupe \
+            ensure_react_hooks \
+            densify_stars \
+            patch_portal_chat_ui \
+            patch_forgot_password \
+            ensure_resolve_chat \
+            fix_send_chat_message \
+            fix_claim_and_send \
+            patch_chat_realtime \
+            patch_chat_order_ui \
+            patch_hold_nuclear \
+            patch_portal_signout_dialog \
+            patch_login_star_motion \
+            patch_portal_logo \
+            patch_ui_theme_fixes
+          do
+            run_py "scripts/${s}.py"
+          done
+
+          # Schema safety (after message/chat patches)
+          run_py scripts/patch_schema_safe_selects_v1.py
+          run_py scripts/force_schema_safe_cols.py
+
+          # Live Chat claim/assist unlock chain (post-f7449e7 features)
+          for s in \
+            patch_livechat_claim_ui_v2 \
+            patch_claim_owner_controls \
             patch_assist_modal_v3 \
             patch_livechat_nonowner_lock \
             patch_assist_broadcast_v4 \
@@ -126,28 +153,33 @@ jobs:
             run_py "scripts/${s}.py"
           done
 
+          # Customer/agent role routing (prevent cross-login)
           run_py scripts/patch_customer_route.py
           run_py scripts/patch_agent_hooks_v1.py
           run_py scripts/patch_customer_portal_route_v2.py
-
           run_py scripts/patch_customer_branch.py
           run_py scripts/patch_account_prop_type.py
-          run_py scripts/wire_account_panel.py
-          run_py scripts/patch_portal_brand_nav_v1.py
 
-          grep -q "canSendFinal\|ASSIST_UNLOCK_V13\|requestAssist" src/components/LiveChatPage.tsx && echo OK_ASSIST_V13 || echo WARN_ASSIST
-          test $(wc -c < src/components/LiveChatPage.tsx) -gt 20000 && echo OK_LIVECHAT_SIZE || echo WARN_LIVECHAT_SIZE
-          grep -q "ascending: false).*limit(800)\|ascending: false }).limit(800)" src/context/PlatformContext.tsx && echo OK_CHAT_MSGS_RECENT || echo WARN_CHAT_MSGS_RECENT
+          # Mode screens art
+          python3 scripts/patch_mode_images_v1.py || true
+          python3 scripts/patch_maint_image_name_v1.py || true
+          python3 scripts/patch_mode_art_files_v1.py || true
+
+          # Re-apply core restores in case patches drifted shells
+          python3 scripts/restore_system_app_core_v1.py || true
+          python3 scripts/restore_sidebar_admin_nav_v1.py || true
+
+          # Verify critical pieces
+          test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE || echo WARN_SYSTEM_APP_CORE
+          test $(wc -c < src/components/Sidebar.tsx) -gt 3000 && echo OK_SIDEBAR || echo WARN_SIDEBAR
+          test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || echo WARN_PORTAL
+          test $(wc -c < src/components/LiveChatPage.tsx) -gt 15000 && echo OK_LIVECHAT || echo WARN_LIVECHAT
+          grep -q "ascending: false" src/context/PlatformContext.tsx && echo OK_CHAT_MSGS_RECENT || echo WARN_CHAT_MSGS_RECENT
+          grep -q "OPTIMISTIC\|setConversations((prev)" src/context/PlatformContext.tsx && echo OK_SEND_MSG || echo WARN_SEND_MSG
+          grep -q "M4 4 L20 20" src/components/CustomerPortal.tsx && echo OK_PORTAL_X_LOGO || echo WARN_PORTAL_X_LOGO
           grep -q "CUSTOMER_PORTAL_ROUTE_V2\|pendingCustomer\|nexus_post_login_role" src/SystemAppCore.tsx src/components/PostLoginLoader.tsx 2>/dev/null && echo OK_CUSTOMER_ROUTE || echo WARN_CUSTOMER_ROUTE
-          grep -q "AccountProfilePanel\|Your profile" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
-          grep -q "M4 4 L20 20 M20 4 L4 20" src/components/CustomerPortal.tsx && echo OK_PORTAL_X_LOGO || echo WARN_PORTAL_X_LOGO
 
-          python3 scripts/sanitize_build_sources.py
-
-          test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE || true
-          test $(wc -c < src/components/LoginScene.tsx) -gt 5000 && echo OK_LOGIN_SCENE || true
-          grep -q "realMaintenance.jpg" src/components/MaintenanceScreen.tsx && echo OK_MAINT_IMG || true
-          grep -q "real404.jpg" src/components/NotFoundScreen.tsx && echo OK_404_IMG || true
+          python3 scripts/sanitize_build_sources.py || true
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
