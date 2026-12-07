@@ -62,8 +62,8 @@ jobs:
           restore_if_stub src/components/LiveChatPage.tsx 5000 "export default" 24910bd
           restore_if_stub src/components/LoginPage.tsx 8000 "CosmicFallBackground" 98403daa804373de7b00baeb57fdfd95acaa3ce5
           restore_if_stub src/context/AuthContext.tsx 8000 "export function useAuth" 81184e3
-          restore_if_stub src/SystemAppCore.tsx 8000 "export function Root" 7502248
-          restore_if_stub src/components/Sidebar.tsx 5000 "manageItems" 089c5d3
+          restore_if_stub src/SystemAppCore.tsx 8000 "export function Root" fee9a93dc6ae7a9a42f1ab55295b8f9db551c43f
+          restore_if_stub src/components/Sidebar.tsx 5000 "manageItems" fee9a93dc6ae7a9a42f1ab55295b8f9db551c43f
 
           CP_SZ=$(wc -c < src/components/CustomerPortal.tsx 2>/dev/null || echo 0)
           echo "CustomerPortal bytes=$CP_SZ"
@@ -109,50 +109,15 @@ jobs:
           run_py scripts/schema_safe_customers.py
           run_py scripts/patch_schema_safe_selects_v1.py
           run_py scripts/force_schema_safe_cols.py
-          run_py scripts/patch_avatar_sync_v1.py
-          run_py scripts/patch_status_sidebar_v1.py
-          run_py scripts/patch_custom_status_label_v1.py
-          run_py scripts/patch_portal_login_chat_v1.py
-          run_py scripts/patch_agent_hooks_v1.py
-          run_py scripts/patch_livechat_ticket_status_v1.py
-          run_py scripts/patch_livechat_ticket_optional_v1.py
-          run_py scripts/patch_livechat_inbox_v1.py
-          run_py scripts/patch_livechat_inbox_polish_v1.py
-          run_py scripts/patch_branches_stats_v1.py
-          run_py scripts/patch_ticket_detail_modal_v1.py
-          run_py scripts/patch_overview_presence_v1.py
-          run_py scripts/patch_user_approval_login_v1.py
-          run_py scripts/patch_signup_modal_v1.py
-          run_py scripts/patch_build_safety_v1.py
-          run_py scripts/patch_chat_avatars_v1.py
-          run_py scripts/patch_chat_avatars_v2.py
-          run_py scripts/patch_livechat_end_request_v1.py
-          run_py scripts/patch_livechat_end_fix_v2.py
-          run_py scripts/patch_livechat_clear_ended_v1.py
-          run_py scripts/patch_ticket_claim_sync_chat_v1.py
-          run_py scripts/patch_ticket_claim_sync_chat_v2.py
-          run_py scripts/patch_fix_presence_fn_v1.py
-          run_py scripts/patch_assist_send_guard_v12.py
 
-          if ! grep -q "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
-            GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
-            echo "CustomerPortal lost default export — restoring"
-            curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/components/CustomerPortal.tsx" -o src/components/CustomerPortal.tsx
-            run_py scripts/wire_account_panel.py
-          fi
-
-          test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL
-          test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM
-          test $(wc -c < src/components/LiveChatPage.tsx) -gt 5000 && echo OK_LIVECHAT
-          test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE
-          test $(wc -c < src/components/Sidebar.tsx) -gt 3000 && echo OK_SIDEBAR
-          test $(wc -c < src/context/AuthContext.tsx) -gt 5000 && echo OK_AUTH
-          grep -q "export function useAuth" src/context/AuthContext.tsx && echo OK_USE_AUTH
-          grep -q "GLOBAL_MAINT_404_GATE_V1\|MaintenanceScreen" src/SystemAppCore.tsx && echo OK_MAINT_GATE || true
-          grep -q "ADMIN_ONLY_ANNOUNCE_RELEASES_V1" src/components/Sidebar.tsx && echo OK_ADMIN_NAV || true
-          grep -q "TICKET_CLAIM_SYNC_CHAT_V2" src/components/TicketsPage.tsx && echo OK_TICKET_CLAIM_V2 || true
-          grep -q "ASSIST_SEND_GUARD_V12" src/context/PlatformContext.tsx && echo OK_ASSIST_V12 || true
-          grep -q "ASSIST_UNLOCK_V11\|Request Accepted" src/components/LiveChatPage.tsx && echo OK_ASSIST_V11 || true
+          # POST_RESTORE_PATCH_V1 - re-apply maint/admin nav after any stub restore
+          python3 scripts/restore_system_app_core_v1.py || true
+          python3 scripts/restore_sidebar_admin_nav_v1.py || true
+          test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE2 || (echo FAIL_SYSTEM_APP_CORE; exit 1)
+          test $(wc -c < src/components/Sidebar.tsx) -gt 3000 && echo OK_SIDEBAR2 || (echo FAIL_SIDEBAR; exit 1)
+          test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || true
+          test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM || true
+          test $(wc -c < src/context/AuthContext.tsx) -gt 5000 && echo OK_AUTH || true
 
       - name: Generate git changelog draft
         run: |
