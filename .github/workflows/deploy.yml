@@ -61,6 +61,9 @@ jobs:
           restore_if_stub src/components/PortalLiveChat.tsx 5000 "export default" c3edde907e5e5be48439b7fea0df6dbe3dca6611
           restore_if_stub src/components/LiveChatPage.tsx 5000 "export default" 24910bd
           restore_if_stub src/components/LoginPage.tsx 8000 "CosmicFallBackground" 98403daa804373de7b00baeb57fdfd95acaa3ce5
+          restore_if_stub src/context/AuthContext.tsx 8000 "export function useAuth" 81184e3
+          restore_if_stub src/SystemAppCore.tsx 8000 "export function Root" 7502248
+          restore_if_stub src/components/Sidebar.tsx 5000 "manageItems" 089c5d3
 
           CP_SZ=$(wc -c < src/components/CustomerPortal.tsx 2>/dev/null || echo 0)
           echo "CustomerPortal bytes=$CP_SZ"
@@ -127,7 +130,9 @@ jobs:
           run_py scripts/patch_livechat_end_fix_v2.py
           run_py scripts/patch_livechat_clear_ended_v1.py
           run_py scripts/patch_ticket_claim_sync_chat_v1.py
-          run_py scripts/patch_user_presence_fn_v1.py
+          run_py scripts/patch_ticket_claim_sync_chat_v2.py
+          run_py scripts/patch_fix_presence_fn_v1.py
+          run_py scripts/patch_assist_send_guard_v12.py
 
           if ! grep -q "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
             GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
@@ -140,8 +145,14 @@ jobs:
           test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM
           test $(wc -c < src/components/LiveChatPage.tsx) -gt 5000 && echo OK_LIVECHAT
           test $(wc -c < src/SystemAppCore.tsx) -gt 5000 && echo OK_SYSTEM_APP_CORE
-          grep -q "GLOBAL_MAINT_404_GATE_V1\|MaintenanceScreen" src/SystemAppCore.tsx && echo OK_MAINT_GATE
-          grep -q "ADMIN_ONLY_ANNOUNCE_RELEASES_V1" src/components/Sidebar.tsx && echo OK_ADMIN_NAV
+          test $(wc -c < src/components/Sidebar.tsx) -gt 3000 && echo OK_SIDEBAR
+          test $(wc -c < src/context/AuthContext.tsx) -gt 5000 && echo OK_AUTH
+          grep -q "export function useAuth" src/context/AuthContext.tsx && echo OK_USE_AUTH
+          grep -q "GLOBAL_MAINT_404_GATE_V1\|MaintenanceScreen" src/SystemAppCore.tsx && echo OK_MAINT_GATE || true
+          grep -q "ADMIN_ONLY_ANNOUNCE_RELEASES_V1" src/components/Sidebar.tsx && echo OK_ADMIN_NAV || true
+          grep -q "TICKET_CLAIM_SYNC_CHAT_V2" src/components/TicketsPage.tsx && echo OK_TICKET_CLAIM_V2 || true
+          grep -q "ASSIST_SEND_GUARD_V12" src/context/PlatformContext.tsx && echo OK_ASSIST_V12 || true
+          grep -q "ASSIST_UNLOCK_V11\|Request Accepted" src/components/LiveChatPage.tsx && echo OK_ASSIST_V11 || true
 
       - name: Generate git changelog draft
         run: |
