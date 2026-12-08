@@ -78,18 +78,33 @@ if m and ("loginWake" in m.group(0) or "login-light-trail" in m.group(0)):
     s = s[: m.start()] + new_svg + s[m.end() :]
     print("energy SVG layers")
 
-if "pathGlowRef" not in s:
-    s = s.replace(
-        "const pilotRef = useRef<HTMLDivElement>(null);",
-        """const pilotRef = useRef<HTMLDivElement>(null);
+# ALWAYS declare refs (JSX may already mention pathGlowRef without useRef)
+if "pathGlowRef = useRef" not in s:
+    if "const pilotRef = useRef<HTMLDivElement>(null);" in s:
+        s = s.replace(
+            "const pilotRef = useRef<HTMLDivElement>(null);",
+            """const pilotRef = useRef<HTMLDivElement>(null);
   const pathGlowRef = useRef<SVGPathElement>(null);
   const pathSoftRef = useRef<SVGPathElement>(null);
   const pathMainRef = useRef<SVGPathElement>(null);
   const pathCoreRef = useRef<SVGPathElement>(null);""",
-        1,
-    )
-    print("path refs")
-elif "pathMainRef" not in s:
+            1,
+        )
+        print("path refs after pilotRef")
+    elif "const stageRef = useRef<HTMLDivElement>(null);" in s:
+        s = s.replace(
+            "const stageRef = useRef<HTMLDivElement>(null);",
+            """const stageRef = useRef<HTMLDivElement>(null);
+  const pathGlowRef = useRef<SVGPathElement>(null);
+  const pathSoftRef = useRef<SVGPathElement>(null);
+  const pathMainRef = useRef<SVGPathElement>(null);
+  const pathCoreRef = useRef<SVGPathElement>(null);""",
+            1,
+        )
+        print("path refs after stageRef")
+    else:
+        print("WARN no injection point for path refs")
+elif "pathMainRef = useRef" not in s:
     s = s.replace(
         "const pathGlowRef = useRef<SVGPathElement>(null);",
         """const pathGlowRef = useRef<SVGPathElement>(null);
@@ -98,6 +113,7 @@ elif "pathMainRef" not in s:
   const pathCoreRef = useRef<SVGPathElement>(null);""",
         1,
     )
+    print("path refs complete")
 
 if "trailLenScale" not in s:
     s = s.replace(
@@ -202,6 +218,19 @@ if css.exists():
 """
         css.write_text(c)
         print("css hide ships")
+
+# SAFETY: path refs must be declared with useRef
+if "pathGlowRef = useRef" not in s and "const pilotRef = useRef<HTMLDivElement>(null);" in s:
+    s = s.replace(
+        "const pilotRef = useRef<HTMLDivElement>(null);",
+        """const pilotRef = useRef<HTMLDivElement>(null);
+  const pathGlowRef = useRef<SVGPathElement>(null);
+  const pathSoftRef = useRef<SVGPathElement>(null);
+  const pathMainRef = useRef<SVGPathElement>(null);
+  const pathCoreRef = useRef<SVGPathElement>(null);""",
+        1,
+    )
+    print("SAFETY path refs")
 
 p.write_text(s)
 print("LoginScene braces", s.count("{") - s.count("}"))
