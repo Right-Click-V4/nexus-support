@@ -50,8 +50,12 @@ def write(rel: str, data: str) -> None:
 def restore_component(rel: str, shas, min_size: int) -> None:
     p = ROOT / rel
     cur = p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
-    has_polish = "CosmicFallBackground" in cur or "login-glass-card" in cur
-    if p.exists() and p.stat().st_size >= min_size and has_polish and "SEE_LOCAL_FILE" not in cur[:80]:
+    # Require full polished size so simplified c07d (~11KB) is never kept
+    has_polish = (
+        ("CosmicFallBackground" in cur or "login-glass-card" in cur)
+        and p.stat().st_size >= max(min_size, 15000)
+    )
+    if p.exists() and has_polish and "SEE_LOCAL_FILE" not in cur[:80]:
         print(rel, "already polished", p.stat().st_size)
         return
     for sha in shas:
