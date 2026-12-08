@@ -1,22 +1,20 @@
-/* realtime-site404-v3-broadcast */
+/* site404-context-v1 */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { fetchSite404, readSite404Cache, saveSite404, writeSite404Cache } from '../lib/site404';
+import { fetchSite404, writeSite404Cache } from '../lib/site404';
 import { listenBrowserOpsFlags, publishOpsFlag, subscribeOpsFlags } from '../lib/opsFlagsBroadcast';
 
-type Site404Value = {
+interface Ctx {
   enabled: boolean;
   ready: boolean;
-  saving: boolean;
   error: string | null;
   setEnabled: (on: boolean) => Promise<void>;
-};
+}
 
-const Site404Context = createContext<Site404Value | null>(null);
+const Site404Context = createContext<Ctx | null>(null);
 
 export function Site404Provider({ children }: { children: ReactNode }) {
-  const [enabled, setEnabledState] = useState(readSite404Cache);
+  const [enabled, setEnabledState] = useState(false);
   const [ready, setReady] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,8 +44,9 @@ export function Site404Provider({ children }: { children: ReactNode }) {
     });
 
     const poll = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       void fetchSite404().then(apply);
-    }, 2000);
+    }, 300000);
 
     return () => {
       cancelled = true;
@@ -58,23 +57,18 @@ export function Site404Provider({ children }: { children: ReactNode }) {
   }, []);
 
   const setEnabled = async (on: boolean) => {
-    setSaving(true);
     setError(null);
     setEnabledState(on);
     writeSite404Cache(on);
-    await publishOpsFlag('site404', on);
     try {
-      await saveSite404(on);
-      await publishOpsFlag('site404', on);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Saved locally; DB sync failed (others still get realtime broadcast)');
-    } finally {
-      setSaving(false);
+      publishOpsFlag({ kind: 'site404', on });
+    } catch {
+      /* ignore */
     }
   };
 
   return (
-    <Site404Context.Provider value={{ enabled, ready, saving, error, setEnabled }}>
+    <Site404Context.Provider value={{ enabled, ready, error, setEnabled }}>
       {children}
     </Site404Context.Provider>
   );
@@ -82,14 +76,6 @@ export function Site404Provider({ children }: { children: ReactNode }) {
 
 export function useSite404() {
   const ctx = useContext(Site404Context);
-  if (!ctx) {
-    return {
-      enabled: false,
-      ready: true,
-      saving: false,
-      error: null,
-      setEnabled: async () => {},
-    };
-  }
+  if (!ctx) throw new Error('useSite404 outside provider');
   return ctx;
 }
