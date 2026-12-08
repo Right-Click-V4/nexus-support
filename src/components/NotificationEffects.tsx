@@ -17,9 +17,12 @@ export default function NotificationEffects() {
   }, [refreshPlatform]);
 
   useEffect(() => {
+    // Full platform refresh is expensive — only while tab is visible, and rarely.
+    // Realtime / onAgentNotify already push updates for new notifications.
     const id = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       void refreshPlatform();
-    }, 15000);
+    }, 300000);
     return () => window.clearInterval(id);
   }, [refreshPlatform]);
 
