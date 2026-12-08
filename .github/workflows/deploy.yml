@@ -42,6 +42,7 @@ jobs:
           if [ "$PC_SZ" -lt 5000 ] || grep -q "PLACEHOLDER" src/context/PlatformContext.tsx 2>/dev/null || ! grep -q "export function usePlatform" src/context/PlatformContext.tsx 2>/dev/null; then
             GOOD=e3a5fd3
             echo "Restoring PlatformContext from $GOOD"
+            curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/context/PlatformContext.tsx" || true
             curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/context/PlatformContext.tsx" -o src/context/PlatformContext.tsx || true
           fi
 
@@ -58,6 +59,8 @@ jobs:
           run_py scripts/restore_ticket_blob.py
           run_py scripts/restore_livechat_blob.py
           run_py scripts/restore_login_ui_blob.py
+          run_py scripts/restore_login_polish_v1.py
+          run_py scripts/patch_customer_portal_route_v2.py
 
           for s in \
             slow_polls \
@@ -88,6 +91,8 @@ jobs:
           test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || { echo FAIL_PORTAL; exit 1; }
           test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM || { echo FAIL_PLATFORM; exit 1; }
           test $(wc -c < src/components/LoginPage.tsx) -gt 5000 && echo OK_LOGIN || { echo FAIL_LOGIN; exit 1; }
+          test $(wc -c < src/login-glass.css) -gt 5000 && echo OK_LOGIN_GLASS || echo WARN_LOGIN_GLASS
+          grep -q "login-glass-card\|CosmicFallBackground" src/components/LoginPage.tsx && echo OK_LOGIN_POLISH || echo WARN_LOGIN_POLISH
           grep -q "usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM || { echo FAIL_USE_PLATFORM; exit 1; }
           grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_USE_TICKETS || { echo FAIL_USE_TICKETS; exit 1; }
           set -e
