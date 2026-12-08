@@ -1,0 +1,237 @@
+{
+  "generated_at": "2026-12-08T06:08:18.546853+00:00",
+  "branch": "main",
+  "head": "5b59896",
+  "suggested": {
+    "version": "2026.12.08",
+    "title": "Sign in uses authBusy + try/catch (was stuck on session loading)",
+    "notes": "\u2022 Fixed: Sign in uses authBusy + try/catch (was stuck on session loading)\n\u2022 Updated: Canvas tapered energy trail (thick near pilot, particles, no ships)\n\u2022 Maintenance: Run trail refs hotfix after hero trail patch\n\u2022 Fixed: Always declare pathGlowRef with useRef (prevent login crash)\n\u2022 Updated: Declare pathGlowRef useRefs so login does not crash\n\u2022 Maintenance: Apply energy trail v5 + login features after polish restore\n\u2022 Updated: Login restore: require full polished LoginPage size (>=15KB)\n\u2022 Updated: Ensure sign-in/up/forgot + role routing + clickable form"
+  },
+  "history": [
+    {
+      "id": "draft-2026-12-08-5b59896",
+      "version": "2026.12.08",
+      "title": "Sign in uses authBusy + try/catch (was stuck on session loading)",
+      "notes": "\u2022 Fixed: Sign in uses authBusy + try/catch (was stuck on session loading)\n\u2022 Updated: Canvas tapered energy trail (thick near pilot, particles, no ships)\n\u2022 Maintenance: Run trail refs hotfix after hero trail patch\n\u2022 Fixed: Always declare pathGlowRef with useRef (prevent login crash)\n\u2022 Updated: Declare pathGlowRef useRefs so login does not crash\n\u2022 Maintenance: Apply energy trail v5 + login features after polish restore\n\u2022 Updated: Login restore: require full polished LoginPage size (>=15KB)\n\u2022 Updated: Ensure sign-in/up/forgot + role routing + clickable form",
+      "customer_lines": [
+        "Fixed: Sign in uses authBusy + try/catch (was stuck on session loading)",
+        "Updated: Canvas tapered energy trail (thick near pilot, particles, no ships)",
+        "Maintenance: Run trail refs hotfix after hero trail patch",
+        "Fixed: Always declare pathGlowRef with useRef (prevent login crash)",
+        "Updated: Declare pathGlowRef useRefs so login does not crash",
+        "Maintenance: Apply energy trail v5 + login features after polish restore",
+        "Updated: Login restore: require full polished LoginPage size (>=15KB)",
+        "Updated: Ensure sign-in/up/forgot + role routing + clickable form"
+      ],
+      "date": "2026-12-08",
+      "head": "5b59896",
+      "commit_count": 18
+    },
+    {
+      "id": "draft-2026-12-07-c9ca9c8",
+      "version": "2026.12.07",
+      "title": "Repair Live Chat claim ternary after removing Claim button",
+      "notes": "\u2022 Fixed: Repair Live Chat claim ternary after removing Claim button\n\u2022 Fixed: Agent Live Chat avatars + claim-in-Tickets-only workflow with Request Assist gate\n\u2022 Updated look: Live Chat agent avatar, Back to inbox, Agent assisting you now + co-agents\n\u2022 Fixed: Restore editable Customer Account tab + re-apply chat send after assist patches\n\u2022 Maintenance: Restore f7449e7-era portal/agent screen patch chain + keep chat/auth fixes\n\u2022 Fixed: Load newest chat messages (not oldest 200) so Live Chat bubbles appear\n\u2022 Fixed: Reliably unify customer portal nav icon colors\n\u2022 Fixed: Portal sidebar X logo + unified nav icon colors",
+      "customer_lines": [
+        "Fixed: Repair Live Chat claim ternary after removing Claim button",
+        "Fixed: Agent Live Chat avatars + claim-in-Tickets-only workflow with Request Assist gate",
+        "Updated look: Live Chat agent avatar, Back to inbox, Agent assisting you now + co-agents",
+        "Fixed: Restore editable Customer Account tab + re-apply chat send after assist patches",
+        "Maintenance: Restore f7449e7-era portal/agent screen patch chain + keep chat/auth fixes",
+        "Fixed: Load newest chat messages (not oldest 200) so Live Chat bubbles appear",
+        "Fixed: Reliably unify customer portal nav icon colors",
+        "Fixed: Portal sidebar X logo + unified nav icon colors"
+      ],
+      "date": "2026-12-07",
+      "head": "c9ca9c8",
+      "commit_count": 62
+    }
+  ],
+  "commits": [
+    {
+      "subject": "ci: canvas energy trail v6 + sign-in authBusy fix",
+      "sha": "5b59896",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T14:07:02+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: Sign in uses authBusy + try/catch (was stuck on session loading)",
+      "sha": "4e30630",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T14:06:05+08:00",
+      "body": ""
+    },
+    {
+      "subject": "login: canvas tapered energy trail (thick near pilot, particles, no ships)",
+      "sha": "acc1561",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T14:05:45+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: run trail refs hotfix after hero trail patch",
+      "sha": "41b8cc9",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:57:46+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: always declare pathGlowRef with useRef (prevent login crash)",
+      "sha": "a6dfe7d",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:57:29+08:00",
+      "body": ""
+    },
+    {
+      "subject": "hotfix: declare pathGlowRef useRefs so login does not crash",
+      "sha": "7c142ad",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:57:00+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: apply energy trail v5 + login features after polish restore",
+      "sha": "1d7d749",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:48:05+08:00",
+      "body": ""
+    },
+    {
+      "subject": "login restore: require full polished LoginPage size (>=15KB)",
+      "sha": "ad5ba19",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:47:48+08:00",
+      "body": ""
+    },
+    {
+      "subject": "login: ensure sign-in/up/forgot + role routing + clickable form",
+      "sha": "952eabe",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:47:31+08:00",
+      "body": ""
+    },
+    {
+      "subject": "login: energy trail taper + continuous wake; remove spaceships",
+      "sha": "32ba6ea",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:47:21+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: after login restore, apply polish CSS check + customer portal route",
+      "sha": "4ccde3d",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:34:21+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: restore polished LoginPage/Scene + glass CSS instead of simplified c07d stub",
+      "sha": "0324832",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:33:40+08:00",
+      "body": ""
+    },
+    {
+      "subject": "restore: polished LoginPage + LoginScene + glass/galaxy CSS (cards + animations)",
+      "sha": "1086d46",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-08T13:30:35+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: CI restore LoginPage/LoginScene if emptied (prevents build break)",
+      "sha": "989ab53",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-08T08:45:23+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: restore empty LoginPage.tsx + LoginScene.tsx that broke CI build",
+      "sha": "c07d978",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-08T08:44:35+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: slow presence/chat/community polls + narrow selects + wire harden into CI",
+      "sha": "76caa01",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-08T08:32:45+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: system-wide egress harden \u2014 visibility pauses, limited selects, slower polls",
+      "sha": "66c4445",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-08T08:32:07+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: hard egress guard \u2014 5min platform poll, column limits, pause when tab hidden",
+      "sha": "9216d66",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-08T08:24:47+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: repair LiveChat claim ternary after removing Claim button",
+      "sha": "c9ca9c8",
+      "author": "chico1st",
+      "date": "2026-12-07T15:07:28+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: agent LiveChat avatars + claim-in-Tickets-only workflow with Request Assist gate",
+      "sha": "f1ebf3f",
+      "author": "chico1st",
+      "date": "2026-12-07T15:06:12+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ui: Live Chat agent avatar, Back to inbox, Agent assisting you now + co-agents",
+      "sha": "453ff2c",
+      "author": "chico1st",
+      "date": "2026-12-07T14:54:08+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: restore editable Customer Account tab + re-apply chat send after assist patches",
+      "sha": "f85f581",
+      "author": "chico1st",
+      "date": "2026-12-07T14:40:51+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: restore f7449e7-era portal/agent UI patch chain + keep chat/auth fixes",
+      "sha": "c98a7b4",
+      "author": "chico1st",
+      "date": "2026-12-07T14:33:28+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: load newest chat messages (not oldest 200) so Live Chat bubbles appear",
+      "sha": "a112451",
+      "author": "chico1st",
+      "date": "2026-12-07T14:21:27+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: reliably unify customer portal nav icon colors",
+      "sha": "79aef2e",
+      "author": "chico1st",
+      "date": "2026-12-07T14:10:31+08:00",
+      "body": ""
+    }
+  ],
+  "customer_lines": [
+    "Fixed: Sign in uses authBusy + try/catch (was stuck on session loading)",
+    "Updated: Canvas tapered energy trail (thick near pilot, particles, no ships)",
+    "Maintenance: Run trail refs hotfix after hero trail patch",
+    "Fixed: Always declare pathGlowRef with useRef (prevent login crash)",
+    "Updated: Declare pathGlowRef useRefs so login does not crash",
+    "Maintenance: Apply energy trail v5 + login features after polish restore",
+    "Updated: Login restore: require full polished LoginPage size (>=15KB)",
+    "Updated: Ensure sign-in/up/forgot + role routing + clickable form"
+  ]
+}
