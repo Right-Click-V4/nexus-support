@@ -61,7 +61,9 @@ jobs:
           run_py scripts/restore_login_polish_v1.py
           run_py scripts/patch_login_hero_trail_v5.py
           run_py scripts/patch_login_trail_refs_fix.py
+          run_py scripts/patch_login_trail_canvas_v6.py
           run_py scripts/patch_login_features_v1.py
+          run_py scripts/patch_login_signin_fix_v2.py
           run_py scripts/patch_customer_portal_route_v2.py
 
           for s in \
@@ -96,6 +98,8 @@ jobs:
           test $(wc -c < src/login-glass.css) -gt 5000 && echo OK_LOGIN_GLASS || echo WARN_LOGIN_GLASS
           grep -q "login-glass-card\|CosmicFallBackground" src/components/LoginPage.tsx && echo OK_LOGIN_POLISH || echo WARN_LOGIN_POLISH
           grep -q "pathGlowRef = useRef" src/components/LoginScene.tsx && echo OK_HERO_TRAIL_REFS || echo WARN_HERO_TRAIL_REFS
+          grep -q "LOGIN_TRAIL_CANVAS_V6\|trailCanvasRef" src/components/LoginScene.tsx && echo OK_TRAIL_CANVAS || echo WARN_TRAIL_CANVAS
+          grep -q "LOGIN_SIGNIN_FIX_V2\|authBusy" src/components/LoginPage.tsx && echo OK_SIGNIN_FIX || echo WARN_SIGNIN_FIX
           grep -q "usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM || { echo FAIL_USE_PLATFORM; exit 1; }
           grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_USE_TICKETS || { echo FAIL_USE_TICKETS; exit 1; }
           set -e
