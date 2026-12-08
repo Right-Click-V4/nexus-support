@@ -18,7 +18,6 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -26,72 +25,46 @@ jobs:
           fetch-depth: 0
 
       - name: Restore + patch portal
-        timeout-minutes: 10
         run: |
-          set -e
-          run_py() {
-            local f="$1"
-            if [ -f "$f" ]; then
-              echo ">> $f"
-              timeout 45s python3 "$f" || echo "WARN timeout/fail $f"
-            fi
-          }
-
-          python3 scripts/restore_core_blobs.py || true
-          python3 scripts/restore_system_app_core_v1.py || true
-          python3 scripts/restore_sidebar_admin_nav_v1.py || true
-
-          restore_if_stub() {
-            local path="$1" min="$2" needle="$3" sha="$4"
-            local sz
-            sz=$(wc -c < "$path" 2>/dev/null || echo 0)
-            if [ "$sz" -lt "$min" ] || grep -qE "SEE_LOCAL_FILE|PLACEHOLDER" "$path" 2>/dev/null || ! grep -q "$needle" "$path" 2>/dev/null; then
-              echo "Restoring $path from $sha (was $sz)"
-              git show "$sha:$path" > "$path" 2>/dev/null || true
-              sz2=$(wc -c < "$path" 2>/dev/null || echo 0)
-              if [ "$sz2" -lt "$min" ]; then
-                curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$sha/$path" -o "$path"
-              fi
-            fi
-          }
-
-          restore_if_stub src/context/PlatformContext.tsx 10000 "export function usePlatform" e3a5fd3
-          restore_if_stub src/context/TicketContext.tsx 15000 "export function useTickets" c3b543f
-          restore_if_stub src/components/PortalLiveChatView.tsx 5000 "export default" 24910bd
-          restore_if_stub src/components/PortalLiveChat.tsx 5000 "export default" c3edde907e5e5be48439b7fea0df6dbe3dca6611
-          restore_if_stub src/components/LiveChatPage.tsx 5000 "export default" 24910bd
-          restore_if_stub src/components/LoginScene.tsx 8000 "CosmicFallBackground" 3f61c3a3
-          restore_if_stub src/components/LoginPage.tsx 8000 "CosmicFallBackground" 98403daa804373de7b00baeb57fdfd95acaa3ce5
-          restore_if_stub src/context/AuthContext.tsx 8000 "export function useAuth" 81184e3
-          restore_if_stub src/SystemAppCore.tsx 8000 "export function Root" fee9a93dc6ae7a9a42f1ab55295b8f9db551c43f
-          restore_if_stub src/components/Sidebar.tsx 5000 "manageItems" fee9a93dc6ae7a9a42f1ab55295b8f9db551c43f
+          set +e
+          run_py() { echo "RUN $1"; timeout 45s python3 "$1" || echo "WARN $1 exit $?"; }
 
           CP_SZ=$(wc -c < src/components/CustomerPortal.tsx 2>/dev/null || echo 0)
-          if [ "$CP_SZ" -lt 50000 ] || ! grep -qE "export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
+          echo "CustomerPortal bytes=$CP_SZ"
+          if [ "$CP_SZ" -lt 50000 ] || grep -q "Loading portal update\|PLACEHOLDER" src/components/CustomerPortal.tsx 2>/dev/null || ! grep -q "PortalLiveChat\|Live Chat\|export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
             GOOD=c3edde907e5e5be48439b7fea0df6dbe3dca6611
-            git show "$GOOD:src/components/CustomerPortal.tsx" > src/components/CustomerPortal.tsx 2>/dev/null || true
-            CP_SZ2=$(wc -c < src/components/CustomerPortal.tsx 2>/dev/null || echo 0)
-            if [ "$CP_SZ2" -lt 50000 ]; then
-              curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/components/CustomerPortal.tsx" -o src/components/CustomerPortal.tsx
-            fi
+            echo "Restoring CustomerPortal from $GOOD"
+            curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/components/CustomerPortal.tsx" -o src/components/CustomerPortal.tsx || true
           fi
 
-          if grep -q 'phase:.*\\n' src/components/LoginScene.tsx 2>/dev/null || grep -qF '),\n' src/components/LoginScene.tsx 2>/dev/null; then
-            curl -fsSL --max-time 30 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/3f61c3a3/src/components/LoginScene.tsx" -o src/components/LoginScene.tsx
+          PC_SZ=$(wc -c < src/context/PlatformContext.tsx 2>/dev/null || echo 0)
+          echo "PlatformContext bytes=$PC_SZ"
+          if [ "$PC_SZ" -lt 5000 ] || grep -q "PLACEHOLDER" src/context/PlatformContext.tsx 2>/dev/null || ! grep -q "export function usePlatform" src/context/PlatformContext.tsx 2>/dev/null; then
+            GOOD=e3a5fd3
+            echo "Restoring PlatformContext from $GOOD"
+            curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/context/PlatformContext.tsx" -o src/context/PlatformContext.tsx || true
           fi
 
-          run_py scripts/patch_release_notes_persist.py
+          TC_SZ=$(wc -c < src/context/TicketContext.tsx 2>/dev/null || echo 0)
+          echo "TicketContext bytes=$TC_SZ"
+          if [ "$TC_SZ" -lt 18000 ] || grep -q "return null as any" src/context/TicketContext.tsx 2>/dev/null || ! grep -q "export function useTickets" src/context/TicketContext.tsx 2>/dev/null; then
+            GOOD=e3a5fd3
+            echo "Restoring TicketContext from $GOOD"
+            curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/$GOOD/src/context/TicketContext.tsx" -o src/context/TicketContext.tsx || true
+          fi
+
+          run_py scripts/restore_platform_blob.py
+          run_py scripts/restore_cp_blob.py
+          run_py scripts/restore_ticket_blob.py
+          run_py scripts/restore_livechat_blob.py
 
           for s in \
             slow_polls \
-            patch_login_ui_v1 \
-            patch_login_stars_trail_v2 \
-            patch_login_trail_v3 \
-            patch_login_trail_v4 \
-            patch_login_stars_v5 \
+            patch_egress_harden_all \
             patch_claim_chat \
             patch_customer_route \
             patch_portal_sidebar_agent_style \
+            wire_account_panel \
             patch_assist_chat \
             patch_assist_dedupe \
             ensure_react_hooks \
@@ -101,96 +74,50 @@ jobs:
             ensure_resolve_chat \
             fix_send_chat_message \
             fix_claim_and_send \
-            patch_chat_realtime \
-            patch_chat_order_ui \
             patch_hold_nuclear \
             patch_portal_signout_dialog \
-            patch_login_star_motion \
-            patch_portal_logo \
-            patch_ui_theme_fixes
-          do
-            run_py "scripts/${s}.py"
+            patch_login_star_motion; do
+            if [ -f "scripts/${s}.py" ]; then run_py "scripts/${s}.py"; fi
           done
 
-          run_py scripts/patch_schema_safe_selects_v1.py
+          run_py scripts/patch_livechat_master_v1.py
+          run_py scripts/patch_hotfix_v2.py
           run_py scripts/force_schema_safe_cols.py
 
-          for s in \
-            patch_livechat_claim_ui_v2 \
-            patch_claim_owner_controls \
-            patch_assist_modal_v3 \
-            patch_livechat_nonowner_lock \
-            patch_assist_broadcast_v4 \
-            patch_assist_accept_sync_v5 \
-            patch_assist_approve_unlock_v6 \
-            patch_assist_via_messages_v7 \
-            patch_assist_unlock_v8 \
-            patch_assist_unlock_v9 \
-            patch_assist_unlock_v9b \
-            patch_assist_unlock_v10 \
-            patch_assist_unlock_v10b \
-            patch_assist_unlock_v10c \
-            patch_assist_unlock_v10d \
-            patch_assist_unlock_v11 \
-            patch_assist_send_guard_v12 \
-            patch_assist_unlock_v13 \
-            patch_chat_avatars_v2 \
-            patch_livechat_end_request_v1 \
-            patch_livechat_end_fix_v2 \
-            patch_livechat_clear_ended_v1 \
-            patch_livechat_inbox_v1 \
-            patch_livechat_inbox_polish_v1 \
-            patch_fix_presence_fn_v1 \
-            patch_ticket_claim_sync_chat_v1
-          do
-            run_py "scripts/${s}.py"
-          done
-
-          run_py scripts/fix_send_chat_message.py
-          run_py scripts/fix_send_chat_message_v2.py
-          run_py scripts/patch_chat_realtime.py
-          run_py scripts/patch_livechat_ui_polish_v1.py
-
-          # Claim only via Tickets + agent desk avatars (after claim/assist patches)
-          run_py scripts/patch_livechat_claim_tickets_only_v1.py
-
-          run_py scripts/patch_customer_route.py
-          run_py scripts/patch_agent_hooks_v1.py
-          run_py scripts/patch_customer_portal_route_v2.py
-          run_py scripts/patch_customer_branch.py
-          run_py scripts/patch_account_prop_type.py
-          run_py scripts/wire_account_panel.py
-
-          python3 scripts/patch_mode_images_v1.py || true
-          python3 scripts/patch_maint_image_name_v1.py || true
-          python3 scripts/patch_mode_art_files_v1.py || true
-          python3 scripts/restore_system_app_core_v1.py || true
-          python3 scripts/restore_sidebar_admin_nav_v1.py || true
-
-          grep -q "TICKET_CLAIM_SEND_GUARD_V1\|canSendAsAgent" src/components/LiveChatPage.tsx && echo OK_CLAIM_GUARD || echo WARN_CLAIM_GUARD
-          grep -q "AGENT_DESK_AVATARS_V1\|customerAvatarMap\|fetchCustomerAvatarByEmail" src/components/LiveChatPage.tsx && echo OK_DESK_AVATARS || echo WARN_DESK_AVATARS
-          grep -q "avatar_url" src/context/TicketContext.tsx && echo OK_CUSTOMER_AVATAR_COL || echo WARN_CUSTOMER_AVATAR_COL
-          grep -q "AccountProfilePanel" src/components/CustomerPortal.tsx && echo OK_ACCOUNT_PANEL || echo WARN_ACCOUNT_PANEL
-
-          python3 scripts/sanitize_build_sources.py || true
+          test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || { echo FAIL_PORTAL; exit 1; }
+          test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM || { echo FAIL_PLATFORM; exit 1; }
+          grep -q "usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM || { echo FAIL_USE_PLATFORM; exit 1; }
+          grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_USE_TICKETS || { echo FAIL_USE_TICKETS; exit 1; }
+          set -e
 
       - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
         with:
-          node-version: "22"
+          node-version: '20'
 
       - name: Install dependencies
         run: npm install
 
       - name: Build
-        run: npm run build
+        run: |
+          python3 scripts/generate_git_changelog.py || echo "WARN changelog generate failed"
+          test -f public/git-changelog-draft.json && echo OK_CHANGELOG || echo '[]' > public/git-changelog-draft.json
+          npm run build
         env:
-          GITHUB_ACTIONS: "true"
+          GITHUB_ACTIONS: 'true'
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453
+      - name: Verify dist index
+        run: |
+          test -f dist/index.html
+          grep -q 'assets/' dist/index.html && echo OK_DIST_ASSETS || { echo FAIL_DIST_STILL_DEV_ENTRY; cat dist/index.html; exit 1; }
+          ! grep -q '/src/main.tsx' dist/index.html && echo OK_NO_DEV_ENTRY || { echo FAIL_DEV_ENTRY_IN_DIST; exit 1; }
+          test -f dist/git-changelog-draft.json && echo OK_CHANGELOG_DIST || echo WARN_NO_CHANGELOG_IN_DIST
+          ls -la dist/assets/ | head -20
+
+      - name: Deploy to gh-pages
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
