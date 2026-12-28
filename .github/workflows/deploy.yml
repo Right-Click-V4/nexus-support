@@ -29,7 +29,6 @@ jobs:
           set +e
           run_py() { echo "RUN $1"; timeout 45s python3 "$1" || echo "WARN $1 exit $?"; }
 
-          # EMERGENCY: restore all stubbed portal/agent sources before anything else
           run_py scripts/restore_emergency_portals_v1.py
           run_py scripts/patch_portal_or_login_export_v1.py
 
@@ -71,6 +70,7 @@ jobs:
           run_py scripts/patch_customer_portal_route_v2.py
           run_py scripts/patch_restore_portal_or_login_v1.py
           run_py scripts/patch_portal_or_login_export_v1.py
+          run_py scripts/patch_agent_dashboard_no_dup_metricbar_v1.py
 
           for s in \
             slow_polls \
@@ -98,10 +98,10 @@ jobs:
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/force_schema_safe_cols.py
 
-          # Final retry: stubs + PortalOrLogin (customer-route can delete it)
           run_py scripts/restore_emergency_portals_v1.py
           run_py scripts/patch_restore_portal_or_login_v1.py
           run_py scripts/patch_portal_or_login_export_v1.py
+          run_py scripts/patch_agent_dashboard_no_dup_metricbar_v1.py
 
           test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || { echo FAIL_PORTAL; exit 1; }
           test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM || { echo FAIL_PLATFORM; exit 1; }
@@ -120,6 +120,7 @@ jobs:
             curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/24910bd/src/components/LiveChatPage.tsx" -o src/components/LiveChatPage.tsx || true
             test $(wc -c < src/components/LiveChatPage.tsx) -gt 8000 && echo OK_LIVECHAT || { echo FAIL_LIVECHAT; exit 1; }
           }
+          grep -q "MetricBar" src/components/Dashboard.tsx && echo WARN_DASH_STILL_HAS_METRICBAR || echo OK_DASH_NO_DUP_METRICBAR
           set -e
 
       - name: Setup Node
