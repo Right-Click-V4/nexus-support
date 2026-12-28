@@ -29,6 +29,10 @@ jobs:
           set +e
           run_py() { echo "RUN $1"; timeout 45s python3 "$1" || echo "WARN $1 exit $?"; }
 
+          # EMERGENCY: restore all stubbed portal/agent sources before anything else
+          run_py scripts/restore_emergency_portals_v1.py
+          run_py scripts/patch_portal_or_login_export_v1.py
+
           CP_SZ=$(wc -c < src/components/CustomerPortal.tsx 2>/dev/null || echo 0)
           echo "CustomerPortal bytes=$CP_SZ"
           if [ "$CP_SZ" -lt 50000 ] || grep -q "Loading portal update\|PLACEHOLDER" src/components/CustomerPortal.tsx 2>/dev/null || ! grep -q "PortalLiveChat\|Live Chat\|export default function CustomerPortal" src/components/CustomerPortal.tsx 2>/dev/null; then
@@ -65,6 +69,7 @@ jobs:
           run_py scripts/patch_login_features_v1.py
           run_py scripts/patch_login_signin_fix_v2.py
           run_py scripts/patch_customer_portal_route_v2.py
+          run_py scripts/patch_portal_or_login_export_v1.py
 
           for s in \
             slow_polls \
@@ -102,6 +107,8 @@ jobs:
           grep -q "LOGIN_SIGNIN_FIX_V2\|authBusy" src/components/LoginPage.tsx && echo OK_SIGNIN_FIX || echo WARN_SIGNIN_FIX
           grep -q "usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM || { echo FAIL_USE_PLATFORM; exit 1; }
           grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_USE_TICKETS || { echo FAIL_USE_TICKETS; exit 1; }
+          grep -q "function PortalOrLogin\|export function PortalOrLogin" src/SystemAppCore.tsx && echo OK_PORTAL_OR_LOGIN || { echo FAIL_PORTAL_OR_LOGIN; exit 1; }
+          test $(wc -c < src/components/LiveChatPage.tsx) -gt 10000 && echo OK_LIVECHAT || { echo FAIL_LIVECHAT; exit 1; }
           set -e
 
       - name: Setup Node
