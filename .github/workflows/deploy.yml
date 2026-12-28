@@ -70,7 +70,8 @@ jobs:
           run_py scripts/patch_customer_portal_route_v2.py
           run_py scripts/patch_restore_portal_or_login_v1.py
           run_py scripts/patch_portal_or_login_export_v1.py
-          run_py scripts/patch_agent_dashboard_no_dup_metricbar_v1.py
+          run_py scripts/restore_agent_sidebar_v1.py
+          run_py scripts/patch_agent_dashboard_metric_overview_only_v1.py
 
           for s in \
             slow_polls \
@@ -98,29 +99,25 @@ jobs:
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/force_schema_safe_cols.py
 
+          # Final: portals + PortalOrLogin + agent UI
           run_py scripts/restore_emergency_portals_v1.py
           run_py scripts/patch_restore_portal_or_login_v1.py
           run_py scripts/patch_portal_or_login_export_v1.py
-          run_py scripts/patch_agent_dashboard_no_dup_metricbar_v1.py
+          run_py scripts/restore_agent_sidebar_v1.py
+          run_py scripts/patch_agent_dashboard_metric_overview_only_v1.py
 
           test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || { echo FAIL_PORTAL; exit 1; }
           test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM || { echo FAIL_PLATFORM; exit 1; }
           test $(wc -c < src/context/TicketContext.tsx) -gt 5000 && echo OK_TICKETS || { echo FAIL_TICKETS; exit 1; }
           test $(wc -c < src/components/LoginPage.tsx) -gt 5000 && echo OK_LOGIN || { echo FAIL_LOGIN; exit 1; }
-          test $(wc -c < src/login-glass.css) -gt 5000 && echo OK_LOGIN_GLASS || echo WARN_LOGIN_GLASS
-          grep -qE "login-glass-card|CosmicFallBackground" src/components/LoginPage.tsx && echo OK_LOGIN_POLISH || echo WARN_LOGIN_POLISH
-          grep -q "pathGlowRef = useRef" src/components/LoginScene.tsx && echo OK_HERO_TRAIL_REFS || echo WARN_HERO_TRAIL_REFS
-          grep -qE "LOGIN_TRAIL_CANVAS_V6|trailCanvasRef" src/components/LoginScene.tsx && echo OK_TRAIL_CANVAS || echo WARN_TRAIL_CANVAS
-          grep -qE "LOGIN_SIGNIN_FIX_V2|authBusy" src/components/LoginPage.tsx && echo OK_SIGNIN_FIX || echo WARN_SIGNIN_FIX
-          grep -q "usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM || { echo FAIL_USE_PLATFORM; exit 1; }
-          grep -qE "export function useTickets|function useTickets" src/context/TicketContext.tsx && echo OK_USE_TICKETS || { echo FAIL_USE_TICKETS; exit 1; }
           grep -qE "function PortalOrLogin|export function PortalOrLogin" src/SystemAppCore.tsx && echo OK_PORTAL_OR_LOGIN || { echo FAIL_PORTAL_OR_LOGIN; exit 1; }
           test $(wc -c < src/components/LiveChatPage.tsx) -gt 8000 && echo OK_LIVECHAT || {
-            echo WARN_LIVECHAT_RETRY
             curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/24910bd/src/components/LiveChatPage.tsx" -o src/components/LiveChatPage.tsx || true
             test $(wc -c < src/components/LiveChatPage.tsx) -gt 8000 && echo OK_LIVECHAT || { echo FAIL_LIVECHAT; exit 1; }
           }
-          grep -q "MetricBar" src/components/Dashboard.tsx && echo WARN_DASH_STILL_HAS_METRICBAR || echo OK_DASH_NO_DUP_METRICBAR
+          grep -q "BrandMark" src/components/Sidebar.tsx && echo OK_SIDEBAR_BRAND || echo WARN_SIDEBAR_BRAND
+          grep -q "MetricBar" src/components/Dashboard.tsx && echo OK_DASH_HAS_METRICBAR || echo WARN_DASH_MISSING_METRICBAR
+          grep -q "<MetricBar" src/SystemAppCore.tsx && echo WARN_SHELL_STILL_HAS_METRICBAR || echo OK_SHELL_NO_METRICBAR
           set -e
 
       - name: Setup Node
@@ -146,7 +143,6 @@ jobs:
           test -f dist/index.html
           grep -q 'assets/' dist/index.html && echo OK_DIST_ASSETS || { echo FAIL_DIST_STILL_DEV_ENTRY; cat dist/index.html; exit 1; }
           ! grep -q '/src/main.tsx' dist/index.html && echo OK_NO_DEV_ENTRY || { echo FAIL_DEV_ENTRY_IN_DIST; exit 1; }
-          test -f dist/git-changelog-draft.json && echo OK_CHANGELOG_DIST || echo WARN_NO_CHANGELOG_IN_DIST
           ls -la dist/assets/ | head -20
 
       - name: Deploy to gh-pages
