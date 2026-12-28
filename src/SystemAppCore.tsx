@@ -59,10 +59,12 @@ function portalHomeUrl(): string {
 
 function readMode(): AppMode {
   try {
-    const p = window.location.pathname || '';
+    const p = (window.location.pathname || '').toLowerCase();
     const h = (window.location.hash || '').replace(/^#\/?/, '').toLowerCase();
-    if (p.includes('portal') || p.includes('customer') || h === 'portal') return 'portal';
-    if (p.includes('404') || p.includes('not-found') || h === '404' || h === 'notfound') return 'notfound';
+    // Hash routes: #/portal, #/portal/... (GitHub Pages SPA)
+    if (h === 'portal' || h.startsWith('portal/') || h.startsWith('portal?')) return 'portal';
+    if (p.includes('/portal') || p.endsWith('portal')) return 'portal';
+    if (h === '404' || h === 'notfound' || p.includes('404')) return 'notfound';
   } catch {
     /* ignore */
   }
@@ -223,7 +225,7 @@ export function PortalShell() {
   return <CustomerPortal />;
 }
 
-function AgentOrLogin() {
+export function AgentOrLogin() {
   const { user, loading, accountRole } = useAuth();
   const [showLoader, setShowLoader] = useState(false);
   const started = useRef(false);
@@ -269,7 +271,7 @@ function AgentOrLogin() {
   return <AgentShell />;
 }
 
-function PortalOrLogin() {
+export function PortalOrLogin() {
   const { user, loading, accountRole } = useAuth();
 
   useEffect(() => {
