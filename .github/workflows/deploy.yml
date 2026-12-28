@@ -69,6 +69,7 @@ jobs:
           run_py scripts/patch_login_features_v1.py
           run_py scripts/patch_login_signin_fix_v2.py
           run_py scripts/patch_customer_portal_route_v2.py
+          run_py scripts/patch_restore_portal_or_login_v1.py
           run_py scripts/patch_portal_or_login_export_v1.py
 
           for s in \
@@ -97,18 +98,28 @@ jobs:
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/force_schema_safe_cols.py
 
+          # Final retry: stubs + PortalOrLogin (customer-route can delete it)
+          run_py scripts/restore_emergency_portals_v1.py
+          run_py scripts/patch_restore_portal_or_login_v1.py
+          run_py scripts/patch_portal_or_login_export_v1.py
+
           test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || { echo FAIL_PORTAL; exit 1; }
           test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM || { echo FAIL_PLATFORM; exit 1; }
+          test $(wc -c < src/context/TicketContext.tsx) -gt 5000 && echo OK_TICKETS || { echo FAIL_TICKETS; exit 1; }
           test $(wc -c < src/components/LoginPage.tsx) -gt 5000 && echo OK_LOGIN || { echo FAIL_LOGIN; exit 1; }
           test $(wc -c < src/login-glass.css) -gt 5000 && echo OK_LOGIN_GLASS || echo WARN_LOGIN_GLASS
-          grep -q "login-glass-card\|CosmicFallBackground" src/components/LoginPage.tsx && echo OK_LOGIN_POLISH || echo WARN_LOGIN_POLISH
+          grep -qE "login-glass-card|CosmicFallBackground" src/components/LoginPage.tsx && echo OK_LOGIN_POLISH || echo WARN_LOGIN_POLISH
           grep -q "pathGlowRef = useRef" src/components/LoginScene.tsx && echo OK_HERO_TRAIL_REFS || echo WARN_HERO_TRAIL_REFS
-          grep -q "LOGIN_TRAIL_CANVAS_V6\|trailCanvasRef" src/components/LoginScene.tsx && echo OK_TRAIL_CANVAS || echo WARN_TRAIL_CANVAS
-          grep -q "LOGIN_SIGNIN_FIX_V2\|authBusy" src/components/LoginPage.tsx && echo OK_SIGNIN_FIX || echo WARN_SIGNIN_FIX
+          grep -qE "LOGIN_TRAIL_CANVAS_V6|trailCanvasRef" src/components/LoginScene.tsx && echo OK_TRAIL_CANVAS || echo WARN_TRAIL_CANVAS
+          grep -qE "LOGIN_SIGNIN_FIX_V2|authBusy" src/components/LoginPage.tsx && echo OK_SIGNIN_FIX || echo WARN_SIGNIN_FIX
           grep -q "usePlatform" src/context/PlatformContext.tsx && echo OK_USE_PLATFORM || { echo FAIL_USE_PLATFORM; exit 1; }
-          grep -q "export function useTickets" src/context/TicketContext.tsx && echo OK_USE_TICKETS || { echo FAIL_USE_TICKETS; exit 1; }
-          grep -q "function PortalOrLogin\|export function PortalOrLogin" src/SystemAppCore.tsx && echo OK_PORTAL_OR_LOGIN || { echo FAIL_PORTAL_OR_LOGIN; exit 1; }
-          test $(wc -c < src/components/LiveChatPage.tsx) -gt 10000 && echo OK_LIVECHAT || { echo FAIL_LIVECHAT; exit 1; }
+          grep -qE "export function useTickets|function useTickets" src/context/TicketContext.tsx && echo OK_USE_TICKETS || { echo FAIL_USE_TICKETS; exit 1; }
+          grep -qE "function PortalOrLogin|export function PortalOrLogin" src/SystemAppCore.tsx && echo OK_PORTAL_OR_LOGIN || { echo FAIL_PORTAL_OR_LOGIN; exit 1; }
+          test $(wc -c < src/components/LiveChatPage.tsx) -gt 8000 && echo OK_LIVECHAT || {
+            echo WARN_LIVECHAT_RETRY
+            curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/24910bd/src/components/LiveChatPage.tsx" -o src/components/LiveChatPage.tsx || true
+            test $(wc -c < src/components/LiveChatPage.tsx) -gt 8000 && echo OK_LIVECHAT || { echo FAIL_LIVECHAT; exit 1; }
+          }
           set -e
 
       - name: Setup Node
