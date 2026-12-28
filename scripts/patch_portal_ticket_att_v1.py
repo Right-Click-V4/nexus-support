@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
-"""Customer Portal My Tickets: show agent attachments + image lightbox zoom."""
+"""Customer Portal My Tickets: agent attachments + image zoom lightbox (valid JSX)."""
 from pathlib import Path
+import re
 p = Path("src/components/CustomerPortal.tsx")
 if not p.exists() or p.stat().st_size < 50000:
     print("skip CP")
     raise SystemExit(0)
 s = p.read_text()
-if "From support" in s and "imgLightboxZoom" in s:
-    print("portal ticket att already")
-    raise SystemExit(0)
+if "From support" in s and "imgLightboxZoom" in s and "imgLightbox &&" in s:
+    bad = "    </div>\n      {imgLightbox &&"
+    if bad not in s:
+        print("portal ticket att already")
+        raise SystemExit(0)
+    print("fixing bad lightbox placement")
 
 if "imgLightbox" not in s:
     anchor = "  const [attachPreview, setAttachPreview] = useState<{ name: string; size: number; mime: string; url: string } | null>(null);"
     if anchor in s:
         s = s.replace(anchor, anchor + "\n  const [imgLightbox, setImgLightbox] = useState<{ url: string; name: string } | null>(null);\n  const [imgLightboxZoom, setImgLightboxZoom] = useState(1);", 1)
         print("state")
-    else:
-        print("WARN no attachPreview state")
+
+# Remove any broken outer lightbox
+s = re.sub(r"\n      \{imgLightbox && \(\n.*?\n      \)\}", "", s, count=1, flags=re.S)
 
 idx = s.find('text-zinc-500">Attachments</div>')
 if idx > 0 and "From support" not in s:
@@ -89,13 +94,8 @@ if idx > 0 and "From support" not in s:
     if start >= 0:
         s = s[:start] + new + s[end:]
         print("att block")
-    else:
-        print("WARN no att start")
 
-if "imgLightbox &&" not in s:
-    idx = s.rfind("\n  );\n}")
-    if idx > 0:
-        lb = """
+lb = """
       {imgLightbox && (
         <div className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-black/80 p-4" onClick={() => setImgLightbox(null)} role="dialog" aria-modal="true">
           <div className="mb-3 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -112,12 +112,21 @@ if "imgLightbox &&" not in s:
         </div>
       )}
 """
-        s = s[:idx] + lb + s[idx:]
-        print("lightbox")
+if "imgLightbox &&" not in s:
+    for old_close, new_close in [
+        ("        </main>\n      </div>\n    </div>\n\n  );", "        </main>\n      </div>\n" + lb + "    </div>\n\n  );"),
+        ("        </main>\n      </div>\n    </div>\n  );", "        </main>\n      </div>\n" + lb + "    </div>\n  );"),
+    ]:
+        if old_close in s:
+            s = s.replace(old_close, new_close, 1)
+            print("lightbox inside root")
+            break
+    else:
+        print("WARN lightbox insert miss")
 
 bal = s.count("{") - s.count("}")
 p.write_text(s)
 print("braces", bal)
 if bal != 0:
     raise SystemExit(f"brace {bal}")
-print("patch_portal_ticket_att_v1 done", "From support" in s)
+print("patch_portal_ticket_att_v1 done", "From support" in s, "imgLightbox" in s)
