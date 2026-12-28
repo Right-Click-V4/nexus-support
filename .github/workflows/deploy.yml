@@ -62,6 +62,7 @@ jobs:
           run_py scripts/restore_agent_sidebar_v1.py
           run_py scripts/patch_agent_dashboard_metric_overview_only_v1.py
           run_py scripts/patch_agent_topbar_admin_v1.py
+          run_py scripts/patch_ticket_detail_modal_v1.py
 
           for s in slow_polls patch_egress_harden_all patch_claim_chat patch_customer_route patch_portal_sidebar_agent_style wire_account_panel patch_assist_chat patch_assist_dedupe ensure_react_hooks densify_stars patch_portal_chat_ui patch_forgot_password ensure_resolve_chat fix_send_chat_message fix_claim_and_send patch_hold_nuclear patch_portal_signout_dialog patch_login_star_motion; do
             if [ -f "scripts/${s}.py" ]; then run_py "scripts/${s}.py"; fi
@@ -77,6 +78,7 @@ jobs:
           run_py scripts/restore_agent_sidebar_v1.py
           run_py scripts/patch_agent_dashboard_metric_overview_only_v1.py
           run_py scripts/patch_agent_topbar_admin_v1.py
+          run_py scripts/patch_ticket_detail_modal_v1.py
 
           test $(wc -c < src/components/CustomerPortal.tsx) -gt 50000 && echo OK_PORTAL || { echo FAIL_PORTAL; exit 1; }
           test $(wc -c < src/context/PlatformContext.tsx) -gt 5000 && echo OK_PLATFORM || { echo FAIL_PLATFORM; exit 1; }
@@ -88,6 +90,7 @@ jobs:
           grep -q "BrandMark" src/components/Sidebar.tsx && echo OK_SIDEBAR_BRAND || echo WARN_SIDEBAR_BRAND
           test -f src/components/AgentTopBar.tsx && echo OK_AGENT_TOPBAR || echo WARN_AGENT_TOPBAR
           grep -q "admin-features" src/SystemAppCore.tsx && echo OK_ADMIN_FEATURES || echo WARN_ADMIN_FEATURES
+          grep -qE "TICKET_DETAIL_MODAL|ticket-detail-modal-overlay|fixed inset-0 z-\[70\]" src/components/TicketDetail.tsx && echo OK_TICKET_MODAL || echo WARN_TICKET_MODAL
           set -e
 
       - name: Setup Node
