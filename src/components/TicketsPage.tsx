@@ -48,6 +48,25 @@ export default function TicketsPage() {
     e?.stopPropagation();
     if (!currentAgent?.id) return;
     await updateTicket(id, { assignee_id: currentAgent.id, status: 'open' as Status }, { silent: true });
+    // Sync Live Chat: conversations linked to this ticket become claimed by this agent
+    try {
+      const { supabase } = await import('../lib/supabase');
+      if (supabase) {
+        const now = new Date().toISOString();
+        await supabase
+          .from('chat_conversations')
+          .update({
+            agent_id: currentAgent.id,
+            assignee_id: currentAgent.id,
+            agent_name: currentAgent.name || null,
+            status: 'active',
+            updated_at: now,
+          })
+          .or(`ticket_id.eq.${id},id.eq.${id}`);
+      }
+    } catch {
+      /* non-fatal — Live Chat still syncs on open */
+    }
   };
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<Status | 'all'>('all');
