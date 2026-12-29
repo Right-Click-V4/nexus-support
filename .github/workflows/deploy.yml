@@ -72,6 +72,7 @@ jobs:
           done
 
           run_py scripts/patch_livechat_master_v1.py
+          run_py scripts/patch_livechat_claim_sidebar_v3.py
           run_py scripts/patch_hotfix_v2.py
           run_py scripts/force_schema_safe_cols.py
 
@@ -84,7 +85,6 @@ jobs:
           run_py scripts/patch_ticket_detail_modal_v1.py
           run_py scripts/patch_ticket_att_layout_v1.py
           run_py scripts/patch_portal_ticket_att_v1.py
-          # FINAL ticket modal + att layout + portal att
           run_py scripts/patch_ticket_detail_modal_v1.py
           run_py scripts/patch_ticket_att_layout_v1.py
           run_py scripts/patch_portal_ticket_att_v1.py
@@ -96,6 +96,10 @@ jobs:
             curl -fsSL --max-time 25 "https://raw.githubusercontent.com/Right-Click-V4/nexus-support/24910bd/src/components/LiveChatPage.tsx" -o src/components/LiveChatPage.tsx || true
             test $(wc -c < src/components/LiveChatPage.tsx) -gt 8000 && echo OK_LIVECHAT || { echo FAIL_LIVECHAT; exit 1; }
           }
+          run_py scripts/patch_claim_chat.py
+          run_py scripts/patch_livechat_master_v1.py
+          run_py scripts/patch_livechat_claim_sidebar_v3.py
+          grep -q "Claimed by" src/components/LiveChatPage.tsx && echo OK_CLAIMED_BY || echo WARN_CLAIMED_BY
           grep -q "BrandMark" src/components/Sidebar.tsx && echo OK_SIDEBAR_BRAND || echo WARN_SIDEBAR_BRAND
           test -f src/components/AgentTopBar.tsx && echo OK_AGENT_TOPBAR || echo WARN_AGENT_TOPBAR
           grep -q "admin-features" src/SystemAppCore.tsx && echo OK_ADMIN_FEATURES || echo WARN_ADMIN_FEATURES
