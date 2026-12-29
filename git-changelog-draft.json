@@ -1,0 +1,265 @@
+{
+  "generated_at": "2026-12-29T02:05:47.524561+00:00",
+  "branch": "main",
+  "head": "ed684cd",
+  "suggested": {
+    "version": "2026.12.29",
+    "title": "Claiming a ticket also assigns linked live chat",
+    "notes": "\u2022 Fixed: Claiming a ticket also assigns linked live chat\n\u2022 Maintenance: Run Live Chat claim-sidebar patch after restore (Claimed by + wider list)\n\u2022 Fixed: Claimed by in wider sidebar; sync ticket claim; remove duplicate Claim buttons (Live Chat)"
+  },
+  "history": [
+    {
+      "id": "draft-2026-12-29-ed684cd",
+      "version": "2026.12.29",
+      "title": "Claiming a ticket also assigns linked live chat",
+      "notes": "\u2022 Fixed: Claiming a ticket also assigns linked live chat\n\u2022 Maintenance: Run Live Chat claim-sidebar patch after restore (Claimed by + wider list)\n\u2022 Fixed: Claimed by in wider sidebar; sync ticket claim; remove duplicate Claim buttons (Live Chat)",
+      "customer_lines": [
+        "Fixed: Claiming a ticket also assigns linked live chat",
+        "Maintenance: Run Live Chat claim-sidebar patch after restore (Claimed by + wider list)",
+        "Fixed: Claimed by in wider sidebar; sync ticket claim; remove duplicate Claim buttons (Live Chat)"
+      ],
+      "date": "2026-12-29",
+      "head": "ed684cd",
+      "commit_count": 3
+    },
+    {
+      "id": "draft-2026-12-28-588e6c6",
+      "version": "2026.12.28",
+      "title": "Customer photos under description, agent attachments, zoom lightbox",
+      "notes": "\u2022 Maintenance: Re-run portal att patch last; fix lightbox build failure\n\u2022 Fixed: Inject image lightbox inside root JSX so build succeeds (Customer Portal)\n\u2022 New: Customer photos under description, agent attachments, zoom lightbox\n\u2022 New: My Tickets agent attachments + image zoom lightbox (Customer Portal)\n\u2022 Maintenance: Force ticket modal patch last; redeploy glass popup tickets\n\u2022 Fixed: Restore force-blob TicketDetail glass modal (balanced JSX)\n\u2022 Fixed: Force-restore balanced glass TicketDetail modal + image gallery\n\u2022 Maintenance: Apply ticket detail glass modal + image gallery on deploy",
+      "customer_lines": [
+        "Maintenance: Re-run portal att patch last; fix lightbox build failure",
+        "Fixed: Inject image lightbox inside root JSX so build succeeds (Customer Portal)",
+        "New: Customer photos under description, agent attachments, zoom lightbox",
+        "New: My Tickets agent attachments + image zoom lightbox (Customer Portal)",
+        "Maintenance: Force ticket modal patch last; redeploy glass popup tickets",
+        "Fixed: Restore force-blob TicketDetail glass modal (balanced JSX)",
+        "Fixed: Force-restore balanced glass TicketDetail modal + image gallery",
+        "Maintenance: Apply ticket detail glass modal + image gallery on deploy"
+      ],
+      "date": "2026-12-28",
+      "head": "588e6c6",
+      "commit_count": 26
+    },
+    {
+      "id": "draft-2026-12-08-5b59896",
+      "version": "2026.12.08",
+      "title": "Sign in uses authBusy + try/catch (was stuck on session loading)",
+      "notes": "\u2022 Fixed: Sign in uses authBusy + try/catch (was stuck on session loading)\n\u2022 Updated: Canvas tapered energy trail (thick near pilot, particles, no ships)\n\u2022 Maintenance: Run trail refs hotfix after hero trail patch\n\u2022 Fixed: Always declare pathGlowRef with useRef (prevent login crash)\n\u2022 Updated: Declare pathGlowRef useRefs so login does not crash\n\u2022 Maintenance: Apply energy trail v5 + login features after polish restore\n\u2022 Updated: Login restore: require full polished LoginPage size (>=15KB)\n\u2022 Updated: Ensure sign-in/up/forgot + role routing + clickable form",
+      "customer_lines": [
+        "Fixed: Sign in uses authBusy + try/catch (was stuck on session loading)",
+        "Updated: Canvas tapered energy trail (thick near pilot, particles, no ships)",
+        "Maintenance: Run trail refs hotfix after hero trail patch",
+        "Fixed: Always declare pathGlowRef with useRef (prevent login crash)",
+        "Updated: Declare pathGlowRef useRefs so login does not crash",
+        "Maintenance: Apply energy trail v5 + login features after polish restore",
+        "Updated: Login restore: require full polished LoginPage size (>=15KB)",
+        "Updated: Ensure sign-in/up/forgot + role routing + clickable form"
+      ],
+      "date": "2026-12-08",
+      "head": "5b59896",
+      "commit_count": 18
+    },
+    {
+      "id": "draft-2026-12-07-c9ca9c8",
+      "version": "2026.12.07",
+      "title": "Repair Live Chat claim ternary after removing Claim button",
+      "notes": "\u2022 Fixed: Repair Live Chat claim ternary after removing Claim button\n\u2022 Fixed: Agent Live Chat avatars + claim-in-Tickets-only workflow with Request Assist gate\n\u2022 Updated look: Live Chat agent avatar, Back to inbox, Agent assisting you now + co-agents\n\u2022 Fixed: Restore editable Customer Account tab + re-apply chat send after assist patches\n\u2022 Maintenance: Restore f7449e7-era portal/agent screen patch chain + keep chat/auth fixes\n\u2022 Fixed: Load newest chat messages (not oldest 200) so Live Chat bubbles appear\n\u2022 Fixed: Reliably unify customer portal nav icon colors\n\u2022 Fixed: Portal sidebar X logo + unified nav icon colors",
+      "customer_lines": [
+        "Fixed: Repair Live Chat claim ternary after removing Claim button",
+        "Fixed: Agent Live Chat avatars + claim-in-Tickets-only workflow with Request Assist gate",
+        "Updated look: Live Chat agent avatar, Back to inbox, Agent assisting you now + co-agents",
+        "Fixed: Restore editable Customer Account tab + re-apply chat send after assist patches",
+        "Maintenance: Restore f7449e7-era portal/agent screen patch chain + keep chat/auth fixes",
+        "Fixed: Load newest chat messages (not oldest 200) so Live Chat bubbles appear",
+        "Fixed: Reliably unify customer portal nav icon colors",
+        "Fixed: Portal sidebar X logo + unified nav icon colors"
+      ],
+      "date": "2026-12-07",
+      "head": "c9ca9c8",
+      "commit_count": 33
+    }
+  ],
+  "commits": [
+    {
+      "subject": "fix(tickets): claiming a ticket also assigns linked live chat",
+      "sha": "ed684cd",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-29T10:02:28+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: run livechat claim-sidebar patch after restore (Claimed by + wider list)",
+      "sha": "e3f6b17",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-29T10:01:47+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix(livechat): Claimed by in wider sidebar; sync ticket claim; remove duplicate Claim buttons",
+      "sha": "27bada5",
+      "author": "Lizer-WebCoder",
+      "date": "2026-12-29T10:01:19+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: re-run portal att patch last; fix lightbox build failure",
+      "sha": "588e6c6",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:28:24+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix(portal): inject image lightbox inside root JSX so build succeeds",
+      "sha": "1c1cb58",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:28:00+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: deploy customer/agent attachment split + zoom lightbox",
+      "sha": "3266e12",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:20:32+08:00",
+      "body": ""
+    },
+    {
+      "subject": "feat(tickets): customer photos under description, agent attachments, zoom lightbox",
+      "sha": "9de7fdc",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:20:06+08:00",
+      "body": ""
+    },
+    {
+      "subject": "feat(portal): My Tickets agent attachments + image zoom lightbox",
+      "sha": "337bf7a",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:19:11+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: force ticket modal patch last; redeploy glass popup tickets",
+      "sha": "75b41db",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:06:52+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix(tickets): restore force-blob TicketDetail glass modal (balanced JSX)",
+      "sha": "ceab7c0",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:06:13+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix(tickets): force-restore balanced glass TicketDetail modal + image gallery",
+      "sha": "4cf7233",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T15:05:26+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: apply ticket detail glass modal + image gallery on deploy",
+      "sha": "a077dbc",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T14:57:52+08:00",
+      "body": ""
+    },
+    {
+      "subject": "feat(tickets): glass modal detail + customer image attachment gallery",
+      "sha": "d4bc545",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T14:57:28+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: run agent topbar + Admin features + padding patch on deploy",
+      "sha": "3853b64",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T13:29:15+08:00",
+      "body": ""
+    },
+    {
+      "subject": "feat(agent): top bar notification bell + Admin features tab + content padding",
+      "sha": "869dcf3",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T13:28:55+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: restore branded Agent Sidebar + MetricBar Overview-only",
+      "sha": "760258e",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:52:36+08:00",
+      "body": ""
+    },
+    {
+      "subject": "restore: branded Agent Sidebar with BrandMark logo + Nexus Ops name",
+      "sha": "23b3f03",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:52:04+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix(agent): MetricBar only on Overview tab",
+      "sha": "7b5c432",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:50:54+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: MetricBar only on Overview; strip from AgentShell chrome",
+      "sha": "6b230ec",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:50:46+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: strip duplicate MetricBar from Dashboard on every deploy",
+      "sha": "4abcf6a",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:37:26+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: ensure Dashboard never re-adds MetricBar (prevent double Ops live bar)",
+      "sha": "27b92ab",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:36:59+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix(agent): remove duplicate MetricBar from Dashboard (AgentShell already renders it)",
+      "sha": "1abe2fa",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:36:50+08:00",
+      "body": ""
+    },
+    {
+      "subject": "ci: restore PortalOrLogin AFTER customer-route patch (fixes ReferenceError)",
+      "sha": "8e3d7b9",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:30:07+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: restore PortalOrLogin when customer-route patch deletes it",
+      "sha": "05eb1b4",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:29:35+08:00",
+      "body": ""
+    },
+    {
+      "subject": "fix: export PortalOrLogin/AgentOrLogin; fix #/portal hash routing",
+      "sha": "cf485a9",
+      "author": "divinerayscalbayog-tech",
+      "date": "2026-12-28T11:15:17+08:00",
+      "body": ""
+    }
+  ],
+  "customer_lines": [
+    "Fixed: Claiming a ticket also assigns linked live chat",
+    "Maintenance: Run Live Chat claim-sidebar patch after restore (Claimed by + wider list)",
+    "Fixed: Claimed by in wider sidebar; sync ticket claim; remove duplicate Claim buttons (Live Chat)"
+  ]
+}
